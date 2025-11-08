@@ -1,0 +1,127 @@
+==========================================================
+  CHECKIN EXPRESS - COMANDOS RÁPIDOS
+==========================================================
+
+🚀 INICIAR SISTEMA
+----------------------------------------------------------
+# Primeira vez (com migrations)
+.\setup-integrated-system.ps1
+
+# Uso diário
+.\start-integrated-system.ps1
+
+
+📋 LOGS
+----------------------------------------------------------
+# Ver todos os logs
+.\logs-integrated-system.ps1
+
+# Ver log de um serviço específico
+.\logs-integrated-system.ps1 -Service gateway
+.\logs-integrated-system.ps1 -Service totem-session-service
+
+
+⏹️ PARAR SISTEMA
+----------------------------------------------------------
+.\stop-integrated-system.ps1
+
+
+🔍 STATUS DOS CONTAINERS
+----------------------------------------------------------
+docker-compose -f docker-compose.integrated.yml ps
+
+
+🔄 REINICIAR SERVIÇO ESPECÍFICO
+----------------------------------------------------------
+docker-compose -f docker-compose.integrated.yml restart gateway
+docker-compose -f docker-compose.integrated.yml restart totem-session-service
+
+
+🏗️ REBUILD DE UM SERVIÇO
+----------------------------------------------------------
+docker-compose -f docker-compose.integrated.yml up -d --build gateway
+
+
+🗄️ ACESSAR BANCO DE DADOS
+----------------------------------------------------------
+# Auth DB
+docker exec -it postgres-auth psql -U auth_user -d auth_db
+
+# Sessions DB (totem)
+docker exec -it postgres-sessions psql -U postgres -d sessions_db
+
+
+📊 URLS PRINCIPAIS
+----------------------------------------------------------
+Frontend Web:       http://localhost:3001
+Web API:            http://localhost:3000
+Totem API:          http://localhost:8000
+Grafana:            http://localhost:3002 (admin/admin)
+Prometheus:         http://localhost:9090
+Jaeger:             http://localhost:16686
+RabbitMQ:           http://localhost:15672 (admin/admin123)
+
+
+🔧 TROUBLESHOOTING
+----------------------------------------------------------
+# Ver logs de erro de um container
+docker logs [container-name]
+
+# Verificar o que está usando uma porta
+netstat -ano | findstr :3000
+
+# Matar processo na porta
+taskkill /PID [PID] /F
+
+# Limpar tudo e recomeçar (⚠️ APAGA DADOS)
+docker-compose -f docker-compose.integrated.yml down -v
+docker system prune -a
+
+
+📦 MIGRATIONS
+----------------------------------------------------------
+# Entrar em um serviço
+docker-compose -f docker-compose.integrated.yml exec auth-service sh
+
+# Criar migration
+npx prisma migrate dev --name nome_da_migration
+
+# Aplicar migrations
+npx prisma migrate deploy
+
+# Ver status
+npx prisma migrate status
+
+
+💾 BACKUP
+----------------------------------------------------------
+# Backup de um database
+docker exec postgres-auth pg_dump -U auth_user auth_db > backup_auth.sql
+
+# Restore de um database
+docker exec -i postgres-auth psql -U auth_user auth_db < backup_auth.sql
+
+
+🧹 LIMPEZA
+----------------------------------------------------------
+# Parar e remover containers
+docker-compose -f docker-compose.integrated.yml down
+
+# Parar, remover containers E volumes (⚠️ APAGA DADOS)
+docker-compose -f docker-compose.integrated.yml down -v
+
+# Limpar imagens não usadas
+docker image prune -a
+
+# Limpar tudo do Docker
+docker system prune -a --volumes
+
+
+==========================================================
+  Para mais informações, consulte:
+  - INICIO-RAPIDO.md
+  - README-INTEGRATED-SYSTEM.md
+  - PORTAS-MAPEAMENTO.md
+==========================================================
+
+

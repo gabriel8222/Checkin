@@ -1,0 +1,860 @@
+services:
+  # ============================================
+  # INFRASTRUCTURE - DATABASES
+  # ============================================
+  
+  # PostgreSQL - Auth Service (Web)
+  postgres-auth:
+    image: postgres:15-alpine
+    container_name: postgres-auth
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: auth_password
+    volumes:
+      - postgres_auth_data:/var/lib/postgresql/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U auth_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # PostgreSQL - Booking Service (Web)
+  postgres-booking:
+    image: postgres:15-alpine
+    container_name: postgres-booking
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: booking_db
+      POSTGRES_USER: booking_user
+      POSTGRES_PASSWORD: booking_password
+    volumes:
+      - postgres_booking_data:/var/lib/postgresql/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U booking_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # PostgreSQL - Guest Service (Web)
+  postgres-guest:
+    image: postgres:15-alpine
+    container_name: postgres-guest
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_DB: guest_db
+      POSTGRES_USER: guest_user
+      POSTGRES_PASSWORD: guest_password
+    volumes:
+      - postgres_guest_data:/var/lib/postgresql/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U guest_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # PostgreSQL - Financial Service (Web)
+  postgres-financial:
+    image: postgres:15-alpine
+    container_name: postgres-financial
+    ports:
+      - "5435:5432"
+    environment:
+      POSTGRES_DB: financial_db
+      POSTGRES_USER: financial_user
+      POSTGRES_PASSWORD: financial_password
+    volumes:
+      - postgres_financial_data:/var/lib/postgresql/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U financial_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # PostgreSQL - Notification Service (Web)
+  postgres-notification:
+    image: postgres:15-alpine
+    container_name: postgres-notification
+    ports:
+      - "5436:5432"
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: notification_user
+      POSTGRES_PASSWORD: notification_password
+    volumes:
+      - postgres_notification_data:/var/lib/postgresql/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notification_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # PostgreSQL - Hotel Management Service (Web)
+  postgres-hotel-management:
+    image: postgres:15-alpine
+    container_name: postgres-hotel-management
+    ports:
+      - "5437:5432"
+    environment:
+      POSTGRES_DB: hotel_management_db
+      POSTGRES_USER: hotel_management_user
+      POSTGRES_PASSWORD: hotel_management_password
+    volumes:
+      - postgres_hotel_management_data:/var/lib/postgresql/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hotel_management_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # PostgreSQL - Communication Service (Web)
+  postgres-communication:
+    image: postgres:15-alpine
+    container_name: postgres-communication
+    ports:
+      - "5438:5432"
+    environment:
+      POSTGRES_DB: communication_db
+      POSTGRES_USER: communication_user
+      POSTGRES_PASSWORD: communication_password
+    volumes:
+      - postgres_communication_data:/var/lib/postgresql/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U communication_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # PostgreSQL - Consumption Service (Web)
+  postgres-consumption:
+    image: postgres:15-alpine
+    container_name: postgres-consumption
+    ports:
+      - "5439:5432"
+    environment:
+      POSTGRES_DB: consumption_db
+      POSTGRES_USER: consumption_user
+      POSTGRES_PASSWORD: consumption_password
+    volumes:
+      - postgres_consumption_data:/var/lib/postgresql/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U consumption_user"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # PostgreSQL - Sessions Service (Totem)
+  postgres-sessions:
+    image: postgres:15-alpine
+    container_name: postgres-sessions
+    ports:
+      - "5440:5432"
+    environment:
+      POSTGRES_DB: sessions_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    volumes:
+      - postgres_sessions_data:/var/lib/postgresql/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # PostgreSQL - Validations Service (Totem)
+  postgres-validations:
+    image: postgres:15-alpine
+    container_name: postgres-validations
+    ports:
+      - "5441:5432"
+    environment:
+      POSTGRES_DB: validations_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    volumes:
+      - postgres_validations_data:/var/lib/postgresql/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # PostgreSQL - Facial Service (Totem)
+  postgres-facial:
+    image: postgres:15-alpine
+    container_name: postgres-facial
+    ports:
+      - "5442:5432"
+    environment:
+      POSTGRES_DB: facial_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    volumes:
+      - postgres_facial_data:/var/lib/postgresql/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ============================================
+  # INFRASTRUCTURE - REDIS, KAFKA, RABBITMQ
+  # ============================================
+  
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes --requirepass redis123
+    volumes:
+      - redis_data:/data
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.0
+    container_name: zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: "zookeeper:2181"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3.12-management-alpine
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin123
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - app_network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # ============================================
+  # PYTHON FACIAL VALIDATION SERVICE
+  # ============================================
+  
+  facial-validation-python:
+    build:
+      context: ./facial-validation-service
+      dockerfile: Dockerfile
+    container_name: facial-validation-python
+    ports:
+      - "8000:8000"
+    environment:
+      SERVICE_NAME: Facial Validation Service
+      ENVIRONMENT: production
+      DEBUG: "false"
+      LOG_LEVEL: INFO
+      SIMILARITY_THRESHOLD: 0.40
+      ENABLE_GPU: "false"
+      INSIGHTFACE_MODEL: buffalo_l
+      DETECTION_WIDTH: 640
+      DETECTION_HEIGHT: 640
+      MAX_IMAGE_SIZE_MB: 10
+      REDIS_ENABLED: "false"
+    volumes:
+      - ./facial-validation-service/models:/app/models
+      - ./facial-validation-service/logs:/app/logs
+    networks:
+      - app_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # ============================================
+  # WEB MODULE - MICROSERVICES
+  # ============================================
+  
+  auth-service:
+    build:
+      context: ./hotel-portal-microservices/auth-service
+      dockerfile: Dockerfile
+    container_name: auth-service
+    ports:
+      - "4001:4001"
+    environment:
+      NODE_ENV: development
+      PORT: 4001
+      DATABASE_URL: postgresql://auth_user:auth_password@postgres-auth:5432/auth_db?schema=public
+      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      JWT_EXPIRES_IN: 15m
+      REFRESH_TOKEN_EXPIRES_IN: 30d
+      REDIS_URL: redis://:redis123@redis:6379
+      KAFKA_BROKER: kafka:29092
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  booking-service:
+    build:
+      context: ./hotel-portal-microservices/booking-service
+      dockerfile: Dockerfile
+    container_name: booking-service
+    ports:
+      - "4002:4002"
+    environment:
+      NODE_ENV: development
+      PORT: 4002
+      DATABASE_URL: postgresql://booking_user:booking_password@postgres-booking:5432/booking_db?schema=public
+      KAFKA_BROKER: kafka:29092
+      REDIS_URL: redis://:redis123@redis:6379
+      AUTH_SERVICE_URL: http://auth-service:4001
+    depends_on:
+      postgres-booking:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      auth-service:
+        condition: service_started
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  guest-service:
+    build:
+      context: ./hotel-portal-microservices/guest-service
+      dockerfile: Dockerfile
+    container_name: guest-service
+    ports:
+      - "4003:4003"
+    environment:
+      NODE_ENV: development
+      PORT: 4003
+      DATABASE_URL: postgresql://guest_user:guest_password@postgres-guest:5432/guest_db?schema=public
+      KAFKA_BROKER: kafka:29092
+      REDIS_URL: redis://:redis123@redis:6379
+      AUTH_SERVICE_URL: http://auth-service:4001
+      PYTHON_FACIAL_SERVICE_URL: http://facial-validation-python:8000
+      FACIAL_SIMILARITY_THRESHOLD: 0.40
+      FACIAL_SERVICE_TIMEOUT: 30000
+      FACIAL_SERVICE_ENABLED: true
+    depends_on:
+      postgres-guest:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      auth-service:
+        condition: service_started
+      facial-validation-python:
+        condition: service_started
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  financial-service:
+    build:
+      context: ./hotel-portal-microservices/financial-service
+      dockerfile: Dockerfile
+    container_name: financial-service
+    ports:
+      - "4004:4004"
+    environment:
+      NODE_ENV: development
+      PORT: 4004
+      DATABASE_URL: postgresql://financial_user:financial_password@postgres-financial:5432/financial_db?schema=public
+      KAFKA_BROKER: kafka:29092
+      REDIS_URL: redis://:redis123@redis:6379
+      AUTH_SERVICE_URL: http://auth-service:4001
+      BOOKING_SERVICE_URL: http://booking-service:4002
+    depends_on:
+      postgres-financial:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      auth-service:
+        condition: service_started
+      booking-service:
+        condition: service_started
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  notification-service:
+    build:
+      context: ./hotel-portal-microservices/notification-service
+      dockerfile: Dockerfile
+    container_name: notification-service
+    ports:
+      - "4005:4005"
+    environment:
+      NODE_ENV: development
+      PORT: 4005
+      DATABASE_URL: postgresql://notification_user:notification_password@postgres-notification:5432/notification_db?schema=public
+      KAFKA_BROKER: kafka:29092
+      REDIS_URL: redis://:redis123@redis:6379
+      AUTH_SERVICE_URL: http://auth-service:4001
+      MAILER_SEND_API_KEY: your-mailersend-api-key
+    depends_on:
+      postgres-notification:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      auth-service:
+        condition: service_started
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  hotel-management-service:
+    build:
+      context: ./hotel-portal-microservices/hotel-management-service
+      dockerfile: Dockerfile
+    container_name: hotel-management-service
+    ports:
+      - "4006:4006"
+    environment:
+      NODE_ENV: development
+      PORT: 4006
+      DATABASE_URL: postgresql://hotel_management_user:hotel_management_password@postgres-hotel-management:5432/hotel_management_db?schema=public
+      KAFKA_BROKER: kafka:29092
+      REDIS_URL: redis://:redis123@redis:6379
+      AUTH_SERVICE_URL: http://auth-service:4001
+    depends_on:
+      postgres-hotel-management:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      auth-service:
+        condition: service_started
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  consumption-service:
+    build:
+      context: ./hotel-portal-microservices/consumption-service
+      dockerfile: Dockerfile
+    container_name: consumption-service
+    ports:
+      - "4007:4007"
+    environment:
+      NODE_ENV: development
+      PORT: 4007
+      DATABASE_URL: postgresql://consumption_user:consumption_password@postgres-consumption:5432/consumption_db?schema=public
+      KAFKA_BROKER: kafka:29092
+      REDIS_URL: redis://:redis123@redis:6379
+      AUTH_SERVICE_URL: http://auth-service:4001
+      BOOKING_SERVICE_URL: http://booking-service:4002
+    depends_on:
+      postgres-consumption:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      auth-service:
+        condition: service_started
+      booking-service:
+        condition: service_started
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  communication-service:
+    build:
+      context: ./hotel-portal-microservices/communication-service
+      dockerfile: Dockerfile
+    container_name: communication-service
+    ports:
+      - "4008:4008"
+    environment:
+      NODE_ENV: development
+      PORT: 4008
+      DATABASE_URL: postgresql://communication_user:communication_password@postgres-communication:5432/communication_db?schema=public
+      KAFKA_BROKER: kafka:29092
+      REDIS_URL: redis://:redis123@redis:6379
+      AUTH_SERVICE_URL: http://auth-service:4001
+    depends_on:
+      postgres-communication:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      auth-service:
+        condition: service_started
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: ./hotel-portal-microservices/gateway
+      dockerfile: Dockerfile
+    container_name: gateway
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      AUTH_SERVICE_URL: http://auth-service:4001
+      BOOKING_SERVICE_URL: http://booking-service:4002
+      GUEST_SERVICE_URL: http://guest-service:4003
+      FINANCIAL_SERVICE_URL: http://financial-service:4004
+      NOTIFICATION_SERVICE_URL: http://notification-service:4005
+      HOTEL_MANAGEMENT_SERVICE_URL: http://hotel-management-service:4006
+      CONSUMPTION_SERVICE_URL: http://consumption-service:4007
+      COMMUNICATION_SERVICE_URL: http://communication-service:4008
+      KAFKA_BROKER: kafka:29092
+      REDIS_URL: redis://:redis123@redis:6379
+    depends_on:
+      - kafka
+      - redis
+      - auth-service
+      - booking-service
+      - guest-service
+      - financial-service
+      - notification-service
+      - hotel-management-service
+      - consumption-service
+      - communication-service
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./hotel-portal-microservices/frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    ports:
+      - "3001:3000"
+    environment:
+      NODE_ENV: development
+      NEXT_PUBLIC_API_URL: http://localhost:3000/api/v1
+      NEXT_PUBLIC_WS_URL: ws://localhost:3000
+    depends_on:
+      - gateway
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  # ============================================
+  # TOTEM MODULE - MICROSERVICES
+  # ============================================
+  
+  totem-session-service:
+    build:
+      context: ./CheckInExpress/totem-microservices/session-service
+      dockerfile: Dockerfile
+    container_name: totem-session-service
+    ports:
+      - "5001:3001"
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      DATABASE_URL: postgresql://postgres:postgres123@postgres-sessions:5432/sessions_db?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: redis123
+      RABBITMQ_URL: amqp://admin:admin123@rabbitmq:5672
+      SESSION_TIMEOUT_MINUTES: 30
+      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      JWT_EXPIRES_IN: 24h
+      CORS_ORIGINS: "*"
+      LOG_LEVEL: debug
+      WEB_GATEWAY_URL: http://gateway:3000/api/v1
+      WEB_AUTH_SERVICE_URL: http://auth-service:4001/api/v1
+      WEB_BOOKING_SERVICE_URL: http://booking-service:4002/api/v1
+      WEB_GUEST_SERVICE_URL: http://guest-service:4003/api/v1
+      FACIAL_SERVICE_URL: http://facial-validation-python:8000
+      PYTHON_FACIAL_SERVICE_URL: http://facial-validation-python:8000
+    depends_on:
+      postgres-sessions:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      booking-service:
+        condition: service_started
+      facial-validation-python:
+        condition: service_started
+    networks:
+      - app_network
+    restart: unless-stopped
+    volumes:
+      - ./CheckInExpress/totem-microservices/session-service/logs:/app/logs
+
+  totem-validation-service:
+    build:
+      context: ./CheckInExpress/totem-microservices/validation-service
+      dockerfile: Dockerfile
+    container_name: totem-validation-service
+    ports:
+      - "5002:3002"
+    environment:
+      NODE_ENV: development
+      PORT: 3002
+      DATABASE_URL: postgresql://postgres:postgres123@postgres-validations:5432/validations_db?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: redis123
+      RABBITMQ_URL: amqp://admin:admin123@rabbitmq:5672
+      API_GATEWAY_URL: http://totem-api-gateway:8000
+      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      JWT_EXPIRES_IN: 24h
+      CORS_ORIGINS: "*"
+      LOG_LEVEL: debug
+      WEB_GATEWAY_URL: http://gateway:3000/api/v1
+      WEB_BOOKING_SERVICE_URL: http://booking-service:4002/api/v1
+    depends_on:
+      postgres-validations:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      booking-service:
+        condition: service_started
+    networks:
+      - app_network
+    restart: unless-stopped
+    volumes:
+      - ./CheckInExpress/totem-microservices/validation-service/logs:/app/logs
+
+  totem-facial-service:
+    build:
+      context: ./CheckInExpress/totem-microservices/facial-service
+      dockerfile: Dockerfile
+    container_name: totem-facial-service
+    ports:
+      - "5003:3003"
+    environment:
+      NODE_ENV: development
+      PORT: 3003
+      AZURE_FACE_ENDPOINT: https://checkinexpress.cognitiveservices.azure.com/
+      AZURE_FACE_SUBSCRIPTION_KEY: ${AZURE_FACE_SUBSCRIPTION_KEY:-<defina_no_deploy>}
+      AZURE_FACE_TIMEOUT: 10000
+      FACIAL_CONFIDENCE_THRESHOLD: 0.7
+      FACIAL_MIN_QUALITY_SCORE: 0.5
+      MOBILE_APP_DATABASE_URL: postgresql://postgres:postgres123@postgres-facial:5432/facial_db
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: redis123
+      REDIS_DB: 2
+      RABBITMQ_URL: amqp://admin:admin123@rabbitmq:5672
+      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      JWT_EXPIRES_IN: 24h
+      CORS_ORIGINS: "*"
+      LOG_LEVEL: debug
+      WEB_GATEWAY_URL: http://gateway:3000
+      WEB_GUEST_SERVICE_URL: http://guest-service:4003
+    depends_on:
+      postgres-facial:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app_network
+    restart: unless-stopped
+    volumes:
+      - ./CheckInExpress/totem-microservices/facial-service/logs:/app/logs
+
+  totem-notification-service:
+    build:
+      context: ./CheckInExpress/totem-microservices/notification-service
+      dockerfile: Dockerfile
+    container_name: totem-notification-service
+    ports:
+      - "5004:3004"
+    environment:
+      NODE_ENV: development
+      PORT: 3004
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: redis123
+      RABBITMQ_URL: amqp://admin:admin123@rabbitmq:5672
+      WEBSOCKET_PORT: 3005
+      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      JWT_EXPIRES_IN: 24h
+      CORS_ORIGINS: "*"
+      LOG_LEVEL: debug
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app_network
+    restart: unless-stopped
+    volumes:
+      - ./CheckInExpress/totem-microservices/notification-service/logs:/app/logs
+
+  totem-websocket-service:
+    build:
+      context: ./CheckInExpress/totem-microservices/websocket-service
+      dockerfile: Dockerfile
+    container_name: totem-websocket-service
+    ports:
+      - "5005:3005"
+    environment:
+      NODE_ENV: development
+      PORT: 3005
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: redis123
+      RABBITMQ_URL: amqp://admin:admin123@rabbitmq:5672
+      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      CORS_ORIGINS: "*"
+      LOG_LEVEL: debug
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - app_network
+    restart: unless-stopped
+
+  totem-api-gateway:
+    image: kong:latest
+    container_name: totem-api-gateway
+    ports:
+      - "8000:8000"
+      - "8001:8001"
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/declarative/kong.yml
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_LISTEN: 0.0.0.0:8001
+    volumes:
+      - ./CheckInExpress/totem-microservices/api-gateway/kong.yml:/kong/declarative/kong.yml
+    networks:
+      - app_network
+    restart: unless-stopped
+
+# ============================================
+# VOLUMES
+# ============================================
+
+volumes:
+  # Web Module Databases
+  postgres_auth_data:
+  postgres_booking_data:
+  postgres_guest_data:
+  postgres_financial_data:
+  postgres_notification_data:
+  postgres_hotel_management_data:
+  postgres_communication_data:
+  postgres_consumption_data:
+  # Totem Module Databases
+  postgres_sessions_data:
+  postgres_validations_data:
+  postgres_facial_data:
+  # Shared Infrastructure
+  redis_data:
+  rabbitmq_data:
+
+# ============================================
+# NETWORKS
+# ============================================
+
+networks:
+  app_network:
+    driver: bridge
+

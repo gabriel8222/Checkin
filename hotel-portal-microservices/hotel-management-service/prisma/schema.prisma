@@ -1,0 +1,196 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Hotel {
+  id        String   @id @default(uuid())
+  name      String
+  cnpj      String   @unique
+  address   String
+  city      String
+  state     String
+  zipCode   String
+  phone     String
+  email     String
+  website   String?
+  description String?
+  amenities String[] // Array of amenities
+  policies  Json?    // Hotel policies as JSON
+  settings  Json?    // Hotel settings as JSON
+  hotelNetworkId String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relacionamentos
+  users     HotelUser[]
+  rooms     Room[]
+  bookings  Booking[]
+  consumptions Consumption[]
+  hotelNetwork HotelNetwork? @relation(fields: [hotelNetworkId], references: [id])
+
+  @@map("hotels")
+}
+
+model Room {
+  id          String   @id @default(uuid())
+  hotelId     String
+  number      String
+  type        String   // single, double, suite, etc.
+  capacity    Int
+  price       Float
+  description String?
+  amenities   String[] // Array of amenities
+  images      String[] // Array of image URLs
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  hotel    Hotel     @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  bookings Booking[]
+
+  @@unique([hotelId, number])
+  @@map("rooms")
+}
+
+model Booking {
+  id              String    @id @default(uuid())
+  hotelId         String
+  roomId          String
+  guestId         String
+  checkIn         DateTime
+  checkOut        DateTime
+  adults          Int       @default(1)
+  children        Int       @default(0)
+  status          String    // pending, confirmed, checked-in, checked-out, cancelled
+  totalAmount     Float
+  currency        String    @default("BRL")
+  notes           String?
+  idempotencyKey  String?   @unique
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // Relacionamentos
+  hotel       Hotel        @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  room        Room         @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  consumptions Consumption[]
+
+  @@map("bookings")
+}
+
+model Consumption {
+  id          String   @id @default(uuid())
+  bookingId   String
+  hotelId     String
+  guestId     String
+  description String
+  quantity    Int      @default(1)
+  unitPrice   Float
+  totalPrice  Float
+  category    String   // food, beverage, service, etc.
+  consumedAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  hotel   Hotel   @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  @@map("consumptions")
+}
+
+model HotelUser {
+  id        String   @id @default(uuid())
+  hotelId   String
+  userId    String
+  role      String   // admin, manager, receptionist, housekeeping, maintenance
+  permissions String[] // Array of permissions
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relacionamentos
+  hotel Hotel @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  user PortalUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([hotelId, userId])
+  @@map("hotel_users")
+}
+
+model PortalUser {
+  id          String   @id @default(uuid())
+  email       String   @unique
+  password    String
+  name        String
+  role        String   // admin, manager, receptionist
+  permissions String[] // Array of permissions
+  isActive    Boolean  @default(true)
+  lastLogin   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  hotelUsers HotelUser[]
+
+  @@map("portal_users")
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  displayName String
+  description String?
+  permissions String[] // Array of permissions
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  displayName String
+  description String?
+  resource    String   // e.g., 'bookings', 'users', 'hotels'
+  action      String   // e.g., 'read', 'write', 'delete', 'admin'
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("permissions")
+}
+
+model HotelNetwork {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  hotels Hotel[]
+
+  @@map("hotel_networks")
+}
+
+model IdempotencyKey {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  result    Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@map("idempotency_keys")
+}

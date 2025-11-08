@@ -1,0 +1,469 @@
+services:
+  # Infrastructure Services
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.0
+    hostname: zookeeper
+    container_name: zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - hotel_network
+
+  kafka:
+    image: confluentinc/cp-kafka:7.4.0
+    hostname: kafka
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "9101:9101"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: "zookeeper:2181"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_JMX_PORT: 9101
+      KAFKA_JMX_HOSTNAME: localhost
+    networks:
+      - hotel_network
+
+  redis:
+    image: redis:7-alpine
+    hostname: redis
+    container_name: redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks:
+      - hotel_network
+
+  # Observability Services
+  prometheus:
+    image: prom/prometheus:v2.45.0
+    hostname: prometheus
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.console.libraries=/etc/prometheus/console_libraries"
+      - "--web.console.templates=/etc/prometheus/consoles"
+      - "--storage.tsdb.retention.time=200h"
+      - "--web.enable-lifecycle"
+    networks:
+      - hotel_network
+
+  grafana:
+    image: grafana/grafana:10.1.0
+    hostname: grafana
+    container_name: grafana
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards
+    networks:
+      - hotel_network
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.47
+    hostname: jaeger
+    container_name: jaeger
+    ports:
+      - "16686:16686"
+      - "14268:14268"
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    networks:
+      - hotel_network
+
+  # Database Services (one per microservice)
+  postgres-auth:
+    image: postgres:15-alpine
+    hostname: postgres-auth
+    container_name: postgres-auth
+    environment:
+      POSTGRES_DB: auth_db
+      POSTGRES_USER: auth_user
+      POSTGRES_PASSWORD: auth_password
+    volumes:
+      - postgres_auth_data:/var/lib/postgresql/data
+    networks:
+      - hotel_network
+
+  postgres-booking:
+    image: postgres:15-alpine
+    hostname: postgres-booking
+    container_name: postgres-booking
+    environment:
+      POSTGRES_DB: booking_db
+      POSTGRES_USER: booking_user
+      POSTGRES_PASSWORD: booking_password
+    volumes:
+      - postgres_booking_data:/var/lib/postgresql/data
+    networks:
+      - hotel_network
+
+  postgres-guest:
+    image: postgres:15-alpine
+    hostname: postgres-guest
+    container_name: postgres-guest
+    environment:
+      POSTGRES_DB: guest_db
+      POSTGRES_USER: guest_user
+      POSTGRES_PASSWORD: guest_password
+    volumes:
+      - postgres_guest_data:/var/lib/postgresql/data
+    networks:
+      - hotel_network
+
+  postgres-payment:
+    image: postgres:15-alpine
+    hostname: postgres-payment
+    container_name: postgres-payment
+    environment:
+      POSTGRES_DB: payment_db
+      POSTGRES_USER: payment_user
+      POSTGRES_PASSWORD: payment_password
+    volumes:
+      - postgres_payment_data:/var/lib/postgresql/data
+    networks:
+      - hotel_network
+
+  postgres-notification:
+    image: postgres:15-alpine
+    hostname: postgres-notification
+    container_name: postgres-notification
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: notification_user
+      POSTGRES_PASSWORD: notification_password
+    volumes:
+      - postgres_notification_data:/var/lib/postgresql/data
+    networks:
+      - hotel_network
+
+  postgres-hotel-management:
+    image: postgres:15-alpine
+    hostname: postgres-hotel-management
+    container_name: postgres-hotel-management
+    environment:
+      POSTGRES_DB: hotel_management_db
+      POSTGRES_USER: hotel_management_user
+      POSTGRES_PASSWORD: hotel_management_password
+    volumes:
+      - postgres_hotel_management_data:/var/lib/postgresql/data
+    networks:
+      - hotel_network
+
+  postgres-communication:
+    image: postgres:15-alpine
+    hostname: postgres-communication
+    container_name: postgres-communication
+    environment:
+      POSTGRES_DB: communication_db
+      POSTGRES_USER: communication_user
+      POSTGRES_PASSWORD: communication_password
+    volumes:
+      - postgres_communication_data:/var/lib/postgresql/data
+    networks:
+      - hotel_network
+
+  postgres-consumption:
+    image: postgres:15-alpine
+    hostname: postgres-consumption
+    container_name: postgres-consumption
+    environment:
+      POSTGRES_DB: consumption_db
+      POSTGRES_USER: consumption_user
+      POSTGRES_PASSWORD: consumption_password
+    volumes:
+      - postgres_consumption_data:/var/lib/postgresql/data
+    networks:
+      - hotel_network
+
+  # Microservices
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    hostname: gateway
+    container_name: gateway
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - AUTH_SERVICE_URL=http://auth-service:4001
+      - BOOKING_SERVICE_URL=http://booking-service:4002
+      - GUEST_SERVICE_URL=http://guest-service:4003
+      - PAYMENT_SERVICE_URL=http://payment-service:4004
+      - NOTIFICATION_SERVICE_URL=http://notification-service:4005
+      - HOTEL_MANAGEMENT_SERVICE_URL=http://hotel-management-service:4006
+      - CONSUMPTION_SERVICE_URL=http://consumption-service:4007
+      - COMMUNICATION_SERVICE_URL=http://communication-service:4008
+      - KAFKA_BROKER=kafka:29092
+      - REDIS_URL=redis://redis:6379
+      - JAEGER_ENDPOINT=http://jaeger:14268/api/traces
+      - OTEL_SDK_DISABLED=true
+    depends_on:
+      - kafka
+      - redis
+      - auth-service
+      - booking-service
+      - guest-service
+      - payment-service
+      - notification-service
+      - hotel-management-service
+      - consumption-service
+      - communication-service
+    networks:
+      - hotel_network
+
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    hostname: auth-service
+    container_name: auth-service
+    ports:
+      - "4001:4001"
+    environment:
+      - NODE_ENV=development
+      - PORT=4001
+      - DATABASE_URL=postgresql://auth_user:auth_password@postgres-auth:5432/auth_db?schema=public
+      - JWT_SECRET=your-super-secret-jwt-key-change-in-production
+      - JWT_EXPIRES_IN=15m
+      - REFRESH_TOKEN_EXPIRES_IN=30d
+      - REDIS_URL=redis://redis:6379
+      - KAFKA_BROKER=kafka:29092
+      - JAEGER_ENDPOINT=http://jaeger:14268/api/traces
+    depends_on:
+      - postgres-auth
+      - redis
+      - kafka
+    networks:
+      - hotel_network
+
+  booking-service:
+    build:
+      context: ./booking-service
+      dockerfile: Dockerfile
+    hostname: booking-service
+    container_name: booking-service
+    ports:
+      - "4002:4002"
+    environment:
+      - NODE_ENV=development
+      - PORT=4002
+      - DATABASE_URL=postgresql://booking_user:booking_password@postgres-booking:5432/booking_db?schema=public
+      - KAFKA_BROKER=kafka:29092
+      - REDIS_URL=redis://redis:6379
+      - AUTH_SERVICE_URL=http://auth-service:4001
+      - JAEGER_ENDPOINT=http://jaeger:14268/api/traces
+    depends_on:
+      - postgres-booking
+      - redis
+      - kafka
+      - auth-service
+    networks:
+      - hotel_network
+
+  guest-service:
+    build:
+      context: ./guest-service
+      dockerfile: Dockerfile
+    hostname: guest-service
+    container_name: guest-service
+    ports:
+      - "4003:4003"
+    environment:
+      - NODE_ENV=development
+      - PORT=4003
+      - DATABASE_URL=postgresql://guest_user:guest_password@postgres-guest:5432/guest_db?schema=public
+      - KAFKA_BROKER=kafka:29092
+      - REDIS_URL=redis://redis:6379
+      - AUTH_SERVICE_URL=http://auth-service:4001
+      - JAEGER_ENDPOINT=http://jaeger:14268/api/traces
+    depends_on:
+      - postgres-guest
+      - redis
+      - kafka
+      - auth-service
+    networks:
+      - hotel_network
+
+  payment-service:
+    build:
+      context: ./financial-service
+      dockerfile: Dockerfile
+    hostname: payment-service
+    container_name: payment-service
+    ports:
+      - "4004:4004"
+    environment:
+      - NODE_ENV=development
+      - PORT=4004
+      - DATABASE_URL=postgresql://payment_user:payment_password@postgres-payment:5432/payment_db?schema=public
+      - KAFKA_BROKER=kafka:29092
+      - REDIS_URL=redis://redis:6379
+      - AUTH_SERVICE_URL=http://auth-service:4001
+      - BOOKING_SERVICE_URL=http://booking-service:4002
+      - JAEGER_ENDPOINT=http://jaeger:14268/api/traces
+    depends_on:
+      - postgres-payment
+      - redis
+      - kafka
+      - auth-service
+      - booking-service
+    networks:
+      - hotel_network
+
+  notification-service:
+    build:
+      context: ./notification-service
+      dockerfile: Dockerfile
+    hostname: notification-service
+    container_name: notification-service
+    ports:
+      - "4005:4005"
+    environment:
+      - NODE_ENV=development
+      - PORT=4005
+      - DATABASE_URL=postgresql://notification_user:notification_password@postgres-notification:5432/notification_db?schema=public
+      - KAFKA_BROKER=kafka:29092
+      - REDIS_URL=redis://redis:6379
+      - AUTH_SERVICE_URL=http://auth-service:4001
+      - MAILER_SEND_API_KEY=your-mailersend-api-key
+      - JAEGER_ENDPOINT=http://jaeger:14268/api/traces
+    depends_on:
+      - postgres-notification
+      - redis
+      - kafka
+      - auth-service
+    networks:
+      - hotel_network
+
+  hotel-management-service:
+    build:
+      context: ./hotel-management-service
+      dockerfile: Dockerfile
+    hostname: hotel-management-service
+    container_name: hotel-management-service
+    ports:
+      - "4006:4006"
+    environment:
+      - NODE_ENV=development
+      - PORT=4006
+      - DATABASE_URL=postgresql://hotel_management_user:hotel_management_password@postgres-hotel-management:5432/hotel_management_db?schema=public
+      - KAFKA_BROKER=kafka:29092
+      - REDIS_URL=redis://redis:6379
+      - AUTH_SERVICE_URL=http://auth-service:4001
+      - JAEGER_ENDPOINT=http://jaeger:14268/api/traces
+    depends_on:
+      - postgres-hotel-management
+      - redis
+      - kafka
+      - auth-service
+    networks:
+      - hotel_network
+
+  consumption-service:
+    build:
+      context: ./consumption-service
+      dockerfile: Dockerfile
+    hostname: consumption-service
+    container_name: consumption-service
+    ports:
+      - "4007:4007"
+    environment:
+      - NODE_ENV=development
+      - PORT=4007
+      - DATABASE_URL=postgresql://consumption_user:consumption_password@postgres-consumption:5432/consumption_db?schema=public
+      - KAFKA_BROKER=kafka:29092
+      - REDIS_URL=redis://redis:6379
+      - AUTH_SERVICE_URL=http://auth-service:4001
+      - BOOKING_SERVICE_URL=http://booking-service:4002
+      - JAEGER_ENDPOINT=http://jaeger:14268/api/traces
+    depends_on:
+      - postgres-consumption
+      - redis
+      - kafka
+      - auth-service
+      - booking-service
+    networks:
+      - hotel_network
+
+  communication-service:
+    build:
+      context: ./communication-service
+      dockerfile: Dockerfile
+    hostname: communication-service
+    container_name: communication-service
+    ports:
+      - "4008:4008"
+    environment:
+      - NODE_ENV=development
+      - PORT=4008
+      - DATABASE_URL=postgresql://communication_user:communication_password@postgres-communication:5432/communication_db?schema=public
+      - KAFKA_BROKER=kafka:29092
+      - REDIS_URL=redis://redis:6379
+      - AUTH_SERVICE_URL=http://auth-service:4001
+      - JAEGER_ENDPOINT=http://jaeger:14268/api/traces
+    depends_on:
+      - postgres-communication
+      - redis
+      - kafka
+      - auth-service
+    networks:
+      - hotel_network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    hostname: frontend
+    container_name: frontend
+    ports:
+      - "3001:3000"
+    environment:
+      - NODE_ENV=development
+      - NEXT_PUBLIC_API_URL=http://gateway:3000/api/v1
+      - NEXT_PUBLIC_WS_URL=ws://gateway:3000
+    depends_on:
+      - gateway
+    networks:
+      - hotel_network
+
+volumes:
+  postgres_auth_data:
+  postgres_booking_data:
+  postgres_guest_data:
+  postgres_payment_data:
+  postgres_notification_data:
+  postgres_hotel_management_data:
+  postgres_communication_data:
+  postgres_consumption_data:
+  redis_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  hotel_network:
+    driver: bridge

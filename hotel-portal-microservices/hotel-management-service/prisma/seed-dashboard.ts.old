@@ -1,0 +1,230 @@
+import { PrismaClient } from '@prisma/client';
+import * as bcrypt from 'bcryptjs';
+
+const prisma = new PrismaClient();
+
+async function main() {
+  console.log('🌱 Populando banco de dados com dados de teste para dashboard...');
+
+  try {
+    // 1. Criar um hotel de teste
+    let hotel = await prisma.hotel.findFirst({
+      where: { cnpj: '12345678000190' }
+    });
+
+    if (!hotel) {
+      hotel = await prisma.hotel.create({
+        data: {
+          name: 'Hotel CheckIn Express - Matriz',
+          cnpj: '12345678000190',
+          email: 'contato@checkinexpress.com',
+          phone: '(11) 98765-4321',
+          address: 'Av. Paulista, 1000',
+          city: 'São Paulo',
+          state: 'SP',
+          zipCode: '01310-100',
+          country: 'Brasil',
+          rooms: 50,
+          status: 'active',
+          plan: 'premium',
+          apiKey: 'test-api-key-' + Math.random().toString(36).substr(2, 9),
+          logoUrl: '/logo_app.png',
+          primaryColor: '#FF8008',
+          secondaryColor: '#FFC837',
+        },
+      });
+      console.log('✅ Hotel criado:', hotel.name);
+    } else {
+      console.log('✅ Hotel já existe:', hotel.name);
+    }
+
+    // 2. Criar quartos
+    const existingRooms = await prisma.room.count({ where: { hotelId: hotel.id } });
+    if (existingRooms === 0) {
+      const roomTypes = ['Standard', 'Deluxe', 'Suite', 'Presidential'];
+      const roomsToCreate = [];
+
+      for (let floor = 1; floor <= 5; floor++) {
+        for (let roomNum = 1; roomNum <= 10; roomNum++) {
+          const roomNumber = `${floor}${roomNum.toString().padStart(2, '0')}`;
+          const type = roomTypes[Math.floor(Math.random() * roomTypes.length)];
+          const basePrice = type === 'Standard' ? 200 : type === 'Deluxe' ? 350 : type === 'Suite' ? 500 : 800;
+
+          roomsToCreate.push({
+            hotelId: hotel.id,
+            roomNumber: roomNumber,
+            type: type,
+            capacity: type === 'Presidential' ? 4 : type === 'Suite' ? 3 : 2,
+            price: basePrice,
+            status: Math.random() > 0.2 ? 'available' : 'occupied',
+            description: `Quarto ${type} no ${floor}º andar`,
+            amenities: ['Wi-Fi', 'TV', 'Ar Condicionado', 'Frigobar'],
+          });
+        }
+      }
+
+      await prisma.room.createMany({ data: roomsToCreate });
+      console.log(`✅ ${roomsToCreate.length} quartos criados`);
+    } else {
+      console.log(`✅ ${existingRooms} quartos já existem`);
+    }
+
+    // 3. Criar hóspedes
+    const existingGuests = await prisma.guest.count({ where: { hotelId: hotel.id } });
+    if (existingGuests === 0) {
+      const guestsToCreate = [
+        {
+          hotelId: hotel.id,
+          firstName: 'João',
+          lastName: 'Silva',
+          email: 'joao.silva@email.com',
+          phone: '(11) 99999-1111',
+          cpf: '123.456.789-00',
+          dateOfBirth: new Date('1985-05-15'),
+          nationality: 'Brasileiro',
+          address: 'Rua das Flores, 123',
+          city: 'São Paulo',
+          state: 'SP',
+          zipCode: '01234-567',
+          country: 'Brasil',
+          documentType: 'RG',
+          documentNumber: '12.345.678-9',
+          status: 'active',
+          loyaltyPoints: 150,
+        },
+        {
+          hotelId: hotel.id,
+          firstName: 'Maria',
+          lastName: 'Santos',
+          email: 'maria.santos@email.com',
+          phone: '(11) 99999-2222',
+          cpf: '987.654.321-00',
+          dateOfBirth: new Date('1990-08-20'),
+          nationality: 'Brasileiro',
+          address: 'Av. Central, 456',
+          city: 'São Paulo',
+          state: 'SP',
+          zipCode: '01234-890',
+          country: 'Brasil',
+          documentType: 'CNH',
+          documentNumber: '98765432100',
+          status: 'active',
+          loyaltyPoints: 250,
+        },
+        {
+          hotelId: hotel.id,
+          firstName: 'Pedro',
+          lastName: 'Oliveira',
+          email: 'pedro.oliveira@email.com',
+          phone: '(11) 99999-3333',
+          cpf: '456.789.123-00',
+          dateOfBirth: new Date('1988-03-10'),
+          nationality: 'Brasileiro',
+          address: 'Rua do Comércio, 789',
+          city: 'São Paulo',
+          state: 'SP',
+          zipCode: '01234-111',
+          country: 'Brasil',
+          documentType: 'RG',
+          documentNumber: '45.678.912-3',
+          status: 'active',
+          loyaltyPoints: 100,
+        },
+      ];
+
+      await prisma.guest.createMany({ data: guestsToCreate });
+      console.log(`✅ ${guestsToCreate.length} hóspedes criados`);
+    } else {
+      console.log(`✅ ${existingGuests} hóspedes já existem`);
+    }
+
+    // 4. Criar reservas/bookings
+    const rooms = await prisma.room.findMany({ where: { hotelId: hotel.id }, take: 10 });
+    const guests = await prisma.guest.findMany({ where: { hotelId: hotel.id } });
+
+    const existingBookings = await prisma.booking.count();
+    if (existingBookings === 0 && rooms.length > 0 && guests.length > 0) {
+      const bookingsToCreate = [];
+      const now = new Date();
+
+      // Criar bookings para os últimos 6 meses
+      for (let month = 0; month < 6; month++) {
+        for (let booking = 0; booking < 5; booking++) {
+          const room = rooms[Math.floor(Math.random() * rooms.length)];
+          const guest = guests[Math.floor(Math.random() * guests.length)];
+          
+          const checkInDate = new Date(now);
+          checkInDate.setMonth(now.getMonth() - month);
+          checkInDate.setDate(Math.floor(Math.random() * 28) + 1);
+          
+          const checkOutDate = new Date(checkInDate);
+          checkOutDate.setDate(checkInDate.getDate() + Math.floor(Math.random() * 5) + 2);
+
+          const nights = Math.floor((checkOutDate.getTime() - checkInDate.getTime()) / (1000 * 60 * 60 * 24));
+          const totalAmount = room.price * nights;
+
+          bookingsToCreate.push({
+            roomId: room.id,
+            guestId: guest.id,
+            checkIn: checkInDate,
+            checkOut: checkOutDate,
+            status: month === 0 ? (Math.random() > 0.5 ? 'checked-in' : 'confirmed') : 'completed',
+            totalAmount: totalAmount,
+            numberOfGuests: Math.floor(Math.random() * room.capacity) + 1,
+            specialRequests: 'Nenhuma',
+            paymentStatus: 'paid',
+          });
+        }
+      }
+
+      // Adicionar algumas reservas para hoje (check-ins/check-outs)
+      for (let i = 0; i < 3; i++) {
+        const room = rooms[Math.floor(Math.random() * rooms.length)];
+        const guest = guests[Math.floor(Math.random() * guests.length)];
+        
+        const today = new Date();
+        today.setHours(14, 0, 0, 0); // Check-in às 14h
+        
+        const checkOutDate = new Date(today);
+        checkOutDate.setDate(today.getDate() + 3);
+
+        bookingsToCreate.push({
+          roomId: room.id,
+          guestId: guest.id,
+          checkIn: today,
+          checkOut: checkOutDate,
+          status: 'confirmed',
+          totalAmount: room.price * 3,
+          numberOfGuests: 2,
+          specialRequests: 'Check-in de hoje',
+          paymentStatus: 'pending',
+        });
+      }
+
+      await prisma.booking.createMany({ data: bookingsToCreate });
+      console.log(`✅ ${bookingsToCreate.length} reservas criadas`);
+    } else {
+      console.log(`✅ ${existingBookings} reservas já existem`);
+    }
+
+    console.log('');
+    console.log('🎉 Seed concluído com sucesso!');
+    console.log('📊 Recarregue o dashboard para ver os dados');
+    console.log('🌐 http://localhost:3001/dashboard');
+
+  } catch (error) {
+    console.error('❌ Erro ao executar seed:', error);
+    throw error;
+  }
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
+
+

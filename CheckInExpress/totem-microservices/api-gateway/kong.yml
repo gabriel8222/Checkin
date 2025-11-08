@@ -1,0 +1,336 @@
+_format_version: "3.0"
+_transform: true
+
+services:
+  # Session Service
+  - name: session-service
+    url: http://session-service:3001
+    routes:
+      - name: session-routes
+        paths:
+          - /api/v1/sessions
+        methods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS
+        strip_path: false
+        plugins:
+          - name: cors
+            config:
+              origins:
+                - "*"
+              methods:
+                - GET
+                - POST
+                - PUT
+                - DELETE
+                - OPTIONS
+              headers:
+                - Accept
+                - Accept-Version
+                - Content-Length
+                - Content-MD5
+                - Content-Type
+                - Date
+                - Authorization
+                - X-Service-Name
+                - X-API-Key
+                - X-Hotel-ID
+                - X-Totem-ID
+              credentials: true
+          - name: rate-limiting
+            config:
+              minute: 100
+              hour: 1000
+              policy: local
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 5
+          - name: response-transformer
+            config:
+              add:
+                headers:
+                  - "X-Service: session-service"
+                  - "X-Response-Time: $(latency_ms)"
+      - name: totem-routes
+        paths:
+          - /api/v1/totem
+          - /api/v1/totem/
+        methods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS
+        strip_path: false
+        plugins:
+          - name: cors
+            config:
+              origins:
+                - "*"
+              methods:
+                - GET
+                - POST
+                - PUT
+                - DELETE
+                - OPTIONS
+              headers:
+                - Accept
+                - Accept-Version
+                - Content-Length
+                - Content-MD5
+                - Content-Type
+                - Date
+                - Authorization
+                - X-Service-Name
+                - X-API-Key
+                - X-Hotel-ID
+                - X-Totem-ID
+              credentials: true
+          - name: rate-limiting
+            config:
+              minute: 200
+              hour: 2000
+              policy: local
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 10
+          - name: response-transformer
+            config:
+              add:
+                headers:
+                  - "X-Service: session-service"
+                  - "X-Response-Time: $(latency_ms)"
+
+  # Validation Service
+  - name: validation-service
+    url: http://validation-service:3002
+    routes:
+      - name: validation-routes
+        paths:
+          - /api/v1/validations
+        methods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+        strip_path: false
+        plugins:
+          - name: cors
+            config:
+              origins:
+                - "*"
+              methods:
+                - GET
+                - POST
+                - PUT
+                - DELETE
+                - OPTIONS
+              headers:
+                - Accept
+                - Accept-Version
+                - Content-Length
+                - Content-MD5
+                - Content-Type
+                - Date
+                - Authorization
+                - X-Service-Name
+              credentials: true
+          - name: rate-limiting
+            config:
+              minute: 50
+              hour: 500
+              policy: local
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 10
+          - name: response-transformer
+            config:
+              add:
+                headers:
+                  - "X-Service: validation-service"
+                  - "X-Response-Time: $(latency_ms)"
+
+  # Facial Recognition Service
+  - name: facial-service
+    url: http://facial-service:3003
+    routes:
+      - name: facial-routes
+        paths:
+          - /api/v1/facial
+        methods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+        strip_path: false
+        plugins:
+          - name: cors
+            config:
+              origins:
+                - "*"
+              methods:
+                - GET
+                - POST
+                - PUT
+                - DELETE
+                - OPTIONS
+              headers:
+                - Accept
+                - Accept-Version
+                - Content-Length
+                - Content-MD5
+                - Content-Type
+                - Date
+                - Authorization
+                - X-Service-Name
+              credentials: true
+          - name: rate-limiting
+            config:
+              minute: 20
+              hour: 200
+              policy: local
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 20
+          - name: response-transformer
+            config:
+              add:
+                headers:
+                  - "X-Service: facial-service"
+                  - "X-Response-Time: $(latency_ms)"
+
+  # Notification Service
+  - name: notification-service
+    url: http://notification-service:3004
+    routes:
+      - name: notification-routes
+        paths:
+          - /api/v1/notifications
+          - /socket.io
+          - /socket.io/
+        methods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS
+        strip_path: false
+        plugins:
+          - name: cors
+            config:
+              origins:
+                - "*"
+              methods:
+                - GET
+                - POST
+                - PUT
+                - DELETE
+                - OPTIONS
+              headers:
+                - Accept
+                - Accept-Version
+                - Content-Length
+                - Content-MD5
+                - Content-Type
+                - Date
+                - Authorization
+                - X-Service-Name
+              credentials: true
+          - name: rate-limiting
+            config:
+              minute: 200
+              hour: 2000
+              policy: local
+          - name: response-transformer
+            config:
+              add:
+                headers:
+                  - "X-Service: notification-service"
+                  - "X-Response-Time: $(latency_ms)"
+
+  # Health Check Service
+  - name: health-service
+    url: http://session-service:3001
+    routes:
+      - name: health-routes
+        paths:
+          - /health
+        methods:
+          - GET
+        strip_path: false
+        plugins:
+          - name: cors
+            config:
+              origins:
+                - "*"
+              methods:
+                - GET
+                - OPTIONS
+              headers:
+                - Accept
+                - Content-Type
+              credentials: false
+
+# Global plugins
+plugins:
+  - name: cors
+    config:
+      origins:
+        - "*"
+      methods:
+        - GET
+        - POST
+        - PUT
+        - DELETE
+        - OPTIONS
+      headers:
+        - Accept
+        - Accept-Version
+        - Content-Length
+        - Content-MD5
+        - Content-Type
+        - Date
+        - Authorization
+        - X-Service-Name
+      credentials: true
+      max_age: 3600
+      preflight_continue: false
+
+  - name: rate-limiting
+    config:
+      minute: 1000
+      hour: 10000
+      policy: local
+      fault_tolerant: true
+      hide_client_headers: false
+
+  - name: request-size-limiting
+    config:
+      allowed_payload_size: 20
+
+  - name: response-transformer
+    config:
+      add:
+        headers:
+          - "X-Gateway: kong"
+          - "X-Response-Time: $(latency_ms)"
+          - "X-Request-ID: $(request_id)"
+
+  - name: correlation-id
+    config:
+      header_name: X-Request-ID
+      generator: uuid
+      echo_downstream: true
+
+# Consumers (for API key authentication if needed)
+consumers:
+  - username: totem-client
+    custom_id: totem-client-001
+    tags:
+      - totem
+      - client
+
+# Rate limiting for consumers (applied via consumer plugins)

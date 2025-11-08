@@ -1,0 +1,94 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  # - "first_rules.yml"
+  # - "second_rules.yml"
+
+scrape_configs:
+  # Prometheus itself
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Auth Service
+  - job_name: 'auth-service'
+    static_configs:
+      - targets: ['auth-service:4001']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+
+  # Gateway
+  - job_name: 'gateway'
+    static_configs:
+      - targets: ['gateway:3000']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+
+  # Booking Service
+  - job_name: 'booking-service'
+    static_configs:
+      - targets: ['booking-service:4002']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+
+  # Guest Service
+  - job_name: 'guest-service'
+    static_configs:
+      - targets: ['guest-service:4003']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+
+  # Payment Service
+  - job_name: 'payment-service'
+    static_configs:
+      - targets: ['payment-service:4004']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+
+  # Notification Service
+  - job_name: 'notification-service'
+    static_configs:
+      - targets: ['notification-service:4005']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+
+  # Hotel Management Service
+  - job_name: 'hotel-management-service'
+    static_configs:
+      - targets: ['hotel-management-service:4006']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+
+  # Consumption Service
+  - job_name: 'consumption-service'
+    static_configs:
+      - targets: ['consumption-service:4007']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+
+  # Communication Service
+  - job_name: 'communication-service'
+    static_configs:
+      - targets: ['communication-service:4008']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+
+  # Node Exporter (if needed)
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['node-exporter:9100']
+    scrape_interval: 15s
+
+  # Redis Exporter (if needed)
+  - job_name: 'redis-exporter'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+    scrape_interval: 15s
+
+  # PostgreSQL Exporter (if needed)
+  - job_name: 'postgres-exporter'
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+    scrape_interval: 15s

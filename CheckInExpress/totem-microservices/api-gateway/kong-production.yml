@@ -1,0 +1,335 @@
+_format_version: "3.0"
+_transform: true
+
+services:
+  # Session Service
+  - name: session-service
+    url: http://session-service:3001
+    routes:
+      - name: session-routes
+        paths:
+          - /api/v1/sessions
+        methods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+        strip_path: false
+        plugins:
+          - name: cors
+            config:
+              origins:
+                - "*"
+              methods:
+                - GET
+                - POST
+                - PUT
+                - DELETE
+                - OPTIONS
+              headers:
+                - Accept
+                - Accept-Version
+                - Content-Length
+                - Content-MD5
+                - Content-Type
+                - Date
+                - Authorization
+                - X-Service-Name
+              credentials: true
+          - name: rate-limiting
+            config:
+              minute: 200
+              hour: 2000
+              policy: redis
+              redis:
+                host: redis
+                port: 6379
+                password: ${REDIS_PASSWORD}
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 5
+          - name: response-transformer
+            config:
+              add:
+                headers:
+                  - "X-Service: session-service"
+                  - "X-Response-Time: $(latency_ms)"
+          - name: jwt
+            config:
+              secret_is_base64: false
+              run_on_preflight: true
+              key_claim_name: kid
+              anonymous: "anonymous"
+
+  # Validation Service
+  - name: validation-service
+    url: http://validation-service:3002
+    routes:
+      - name: validation-routes
+        paths:
+          - /api/v1/validations
+        methods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+        strip_path: false
+        plugins:
+          - name: cors
+            config:
+              origins:
+                - "*"
+              methods:
+                - GET
+                - POST
+                - PUT
+                - DELETE
+                - OPTIONS
+              headers:
+                - Accept
+                - Accept-Version
+                - Content-Length
+                - Content-MD5
+                - Content-Type
+                - Date
+                - Authorization
+                - X-Service-Name
+              credentials: true
+          - name: rate-limiting
+            config:
+              minute: 100
+              hour: 1000
+              policy: redis
+              redis:
+                host: redis
+                port: 6379
+                password: ${REDIS_PASSWORD}
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 10
+          - name: response-transformer
+            config:
+              add:
+                headers:
+                  - "X-Service: validation-service"
+                  - "X-Response-Time: $(latency_ms)"
+          - name: jwt
+            config:
+              secret_is_base64: false
+              run_on_preflight: true
+              key_claim_name: kid
+              anonymous: "anonymous"
+
+  # Facial Recognition Service
+  - name: facial-service
+    url: http://facial-service:3003
+    routes:
+      - name: facial-routes
+        paths:
+          - /api/v1/facial
+        methods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+        strip_path: false
+        plugins:
+          - name: cors
+            config:
+              origins:
+                - "*"
+              methods:
+                - GET
+                - POST
+                - PUT
+                - DELETE
+                - OPTIONS
+              headers:
+                - Accept
+                - Accept-Version
+                - Content-Length
+                - Content-MD5
+                - Content-Type
+                - Date
+                - Authorization
+                - X-Service-Name
+              credentials: true
+          - name: rate-limiting
+            config:
+              minute: 50
+              hour: 500
+              policy: redis
+              redis:
+                host: redis
+                port: 6379
+                password: ${REDIS_PASSWORD}
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 20
+          - name: response-transformer
+            config:
+              add:
+                headers:
+                  - "X-Service: facial-service"
+                  - "X-Response-Time: $(latency_ms)"
+          - name: jwt
+            config:
+              secret_is_base64: false
+              run_on_preflight: true
+              key_claim_name: kid
+              anonymous: "anonymous"
+
+  # Notification Service
+  - name: notification-service
+    url: http://notification-service:3004
+    routes:
+      - name: notification-routes
+        paths:
+          - /api/v1/notifications
+        methods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+        strip_path: false
+        plugins:
+          - name: cors
+            config:
+              origins:
+                - "*"
+              methods:
+                - GET
+                - POST
+                - PUT
+                - DELETE
+                - OPTIONS
+              headers:
+                - Accept
+                - Accept-Version
+                - Content-Length
+                - Content-MD5
+                - Content-Type
+                - Date
+                - Authorization
+                - X-Service-Name
+              credentials: true
+          - name: rate-limiting
+            config:
+              minute: 500
+              hour: 5000
+              policy: redis
+              redis:
+                host: redis
+                port: 6379
+                password: ${REDIS_PASSWORD}
+          - name: response-transformer
+            config:
+              add:
+                headers:
+                  - "X-Service: notification-service"
+                  - "X-Response-Time: $(latency_ms)"
+          - name: jwt
+            config:
+              secret_is_base64: false
+              run_on_preflight: true
+              key_claim_name: kid
+              anonymous: "anonymous"
+
+  # Health Check Service
+  - name: health-service
+    url: http://session-service:3001
+    routes:
+      - name: health-routes
+        paths:
+          - /health
+        methods:
+          - GET
+        strip_path: false
+        plugins:
+          - name: cors
+            config:
+              origins:
+                - "*"
+              methods:
+                - GET
+                - OPTIONS
+              headers:
+                - Accept
+                - Content-Type
+              credentials: false
+
+# Global plugins
+plugins:
+  - name: cors
+    config:
+      origins:
+        - "*"
+      methods:
+        - GET
+        - POST
+        - PUT
+        - DELETE
+        - OPTIONS
+      headers:
+        - Accept
+        - Accept-Version
+        - Content-Length
+        - Content-MD5
+        - Content-Type
+        - Date
+        - Authorization
+        - X-Service-Name
+      credentials: true
+      max_age: 3600
+      preflight_continue: false
+
+  - name: rate-limiting
+    config:
+      minute: 1000
+      hour: 10000
+      policy: redis
+      redis:
+        host: redis
+        port: 6379
+        password: ${REDIS_PASSWORD}
+      fault_tolerant: true
+      hide_client_headers: false
+
+  - name: request-size-limiting
+    config:
+      allowed_payload_size: 20
+
+  - name: response-transformer
+    config:
+      add:
+        headers:
+          - "X-Gateway: kong"
+          - "X-Response-Time: $(latency_ms)"
+          - "X-Request-ID: $(request_id)"
+
+  - name: correlation-id
+    config:
+      header_name: X-Request-ID
+      generator: uuid
+      echo_downstream: true
+
+  - name: prometheus
+    config:
+      per_consumer: true
+      status_code_metrics: true
+      latency_metrics: true
+      bandwidth_metrics: true
+      upstream_health_metrics: true
+
+# Consumers
+consumers:
+  - username: totem-client
+    custom_id: totem-client-001
+    tags:
+      - totem
+      - client
+    jwt_secrets:
+      - key: "totem-key"
+        secret: ${JWT_SECRET}
+
+# Rate limiting for consumers (applied via consumer plugins)

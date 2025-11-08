@@ -1,0 +1,52 @@
+---
+description: Padrões para desenvolvimento React Native
+globs: ["app/**/*.tsx", "components/**/*.tsx", "screens/**/*.tsx"]
+alwaysApply: true
+---
+
+# React Native - CheckIn Express
+
+## Estrutura de Componentes
+- Functional components com hooks
+- TypeScript para type safety
+- Props interface sempre definida
+- Default props quando necessário
+- Memo para otimização
+
+## Gestão de Estado
+- Zustand para estado global
+- React Query para cache de API
+- Context API para temas
+- AsyncStorage para persistência
+- Secure Store para dados sensíveis
+
+## Navegação
+- React Navigation v6
+- Type-safe navigation
+- Deep linking configurado
+- Stack + Tab navigation
+- Modal screens para ações
+
+## Performance
+- FlatList para listas grandes
+- Image caching
+- Bundle splitting
+- Lazy loading
+- Memory leak prevention
+
+## UI/UX
+- Design system consistente
+- Acessibilidade (a11y)
+- Dark mode support
+- Responsive design
+- Loading states
+
+## Funcionalidades Nativas
+- Camera para QR Code
+- Biometria para autenticação
+- Push notifications
+- Deep linking
+- Background tasks
+
+@component-templates.tsx
+@navigation-types.ts

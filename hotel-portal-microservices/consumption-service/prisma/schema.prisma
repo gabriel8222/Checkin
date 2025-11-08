@@ -1,0 +1,163 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Consumption {
+  id              String    @id @default(uuid())
+  bookingId       String
+  hotelId         String
+  guestId         String
+  itemId          String?
+  categoryId      String
+  description     String
+  quantity        Int       @default(1)
+  unitPrice       Float
+  totalPrice      Float
+  currency        String    @default("BRL")
+  status          ConsumptionStatus @default(PENDING)
+  consumedAt      DateTime  @default(now())
+  registeredBy    String?   // User ID who registered the consumption
+  notes           String?
+  metadata        Json?     // Additional consumption data
+  idempotencyKey  String?   @unique
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // Relacionamentos
+  booking  Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  category Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  item     Item?     @relation(fields: [itemId], references: [id], onDelete: SetNull)
+
+  @@map("consumptions")
+}
+
+model Category {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  displayName String
+  description String?
+  icon        String?  // Icon name or URL
+  color       String?  // Hex color code
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  consumptions Consumption[]
+  items        Item[]
+  templates    ConsumptionTemplate[]
+
+  @@map("categories")
+}
+
+model Item {
+  id          String   @id @default(uuid())
+  categoryId  String
+  name        String
+  description String?
+  unitPrice   Float
+  currency    String   @default("BRL")
+  unit        String   @default("unidade") // unidade, kg, litro, etc.
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  metadata    Json?    // Additional item data (ingredients, allergens, etc.)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  category     Category      @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  consumptions Consumption[]
+  templates    ConsumptionTemplate[]
+
+  @@map("items")
+}
+
+model Booking {
+  id              String    @id @default(uuid())
+  hotelId         String
+  roomId          String
+  guestId         String
+  checkIn         DateTime
+  checkOut        DateTime
+  adults          Int       @default(1)
+  children        Int       @default(0)
+  status          String    // pending, confirmed, checked-in, checked-out, cancelled
+  totalAmount     Float
+  currency        String    @default("BRL")
+  notes           String?
+  idempotencyKey  String?   @unique
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // Relacionamentos
+  consumptions Consumption[]
+
+  @@map("bookings")
+}
+
+model ConsumptionReport {
+  id            String   @id @default(uuid())
+  hotelId       String
+  bookingId     String?
+  guestId       String?
+  categoryId    String?
+  dateFrom      DateTime
+  dateTo        DateTime
+  totalAmount   Float
+  totalQuantity Int
+  currency      String   @default("BRL")
+  reportType    String   // daily, weekly, monthly, custom
+  generatedBy   String?  // User ID who generated the report
+  metadata      Json?    // Additional report data
+  createdAt     DateTime @default(now())
+
+  @@map("consumption_reports")
+}
+
+model ConsumptionTemplate {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  categoryId  String
+  itemId      String?
+  quantity    Int      @default(1)
+  unitPrice   Float
+  isActive    Boolean  @default(true)
+  isDefault   Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  item     Item?    @relation(fields: [itemId], references: [id], onDelete: SetNull)
+
+  @@map("consumption_templates")
+}
+
+model IdempotencyKey {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  result    Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@map("idempotency_keys")
+}
+
+// Enums
+enum ConsumptionStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  REFUNDED
+}

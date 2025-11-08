@@ -1,0 +1,233 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Ticket {
+  id              String        @id @default(uuid())
+  hotelId         String
+  guestId         String
+  bookingId       String?
+  subject         String
+  description     String
+  category        TicketCategory
+  priority        TicketPriority @default(MEDIUM)
+  status          TicketStatus  @default(OPEN)
+  assignedTo      String?       // User ID who is assigned to the ticket
+  assignedAt      DateTime?
+  resolvedAt      DateTime?
+  closedAt        DateTime?
+  tags            String[]      // Array of tags for categorization
+  metadata        Json?         // Additional ticket data
+  idempotencyKey  String?       @unique
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  // Relacionamentos
+  messages        Message[]
+  attachments     Attachment[]
+  ticketHistory   TicketHistory[]
+
+  @@map("tickets")
+}
+
+model Message {
+  id          String        @id @default(uuid())
+  ticketId    String
+  senderId    String        // User ID or guest ID
+  senderType  SenderType    // GUEST, HOTEL_STAFF, SYSTEM
+  content     String
+  messageType MessageType   @default(TEXT)
+  channel     Channel       @default(PORTAL)
+  isRead      Boolean       @default(false)
+  readAt      DateTime?
+  metadata    Json?         // Additional message data (WhatsApp message ID, etc.)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  // Relacionamentos
+  ticket      Ticket        @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  attachments Attachment[]
+
+  @@map("messages")
+}
+
+model Attachment {
+  id          String   @id @default(uuid())
+  ticketId    String?
+  messageId   String?
+  fileName    String
+  filePath    String
+  fileSize    Int
+  mimeType    String
+  uploadedBy  String   // User ID who uploaded the file
+  createdAt   DateTime @default(now())
+
+  // Relacionamentos
+  ticket      Ticket?  @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  message     Message? @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@map("attachments")
+}
+
+model TicketHistory {
+  id          String   @id @default(uuid())
+  ticketId    String
+  action      String   // created, assigned, status_changed, priority_changed, etc.
+  oldValue    String?
+  newValue    String?
+  performedBy String   // User ID who performed the action
+  performedAt DateTime @default(now())
+  notes       String?
+
+  // Relacionamentos
+  ticket      Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@map("ticket_history")
+}
+
+model CommunicationChannel {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  displayName String
+  type        Channel
+  isActive    Boolean  @default(true)
+  config      Json?    // Channel-specific configuration
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("communication_channels")
+}
+
+model Guest {
+  id          String   @id @default(uuid())
+  name        String
+  email       String?
+  phone       String?
+  document    String?  @unique
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("guests")
+}
+
+model Booking {
+  id              String    @id @default(uuid())
+  hotelId         String
+  roomId          String
+  guestId         String
+  checkIn         DateTime
+  checkOut        DateTime
+  adults          Int       @default(1)
+  children        Int       @default(0)
+  status          String    // pending, confirmed, checked-in, checked-out, cancelled
+  totalAmount     Float
+  currency        String    @default("BRL")
+  notes           String?
+  idempotencyKey  String?   @unique
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@map("bookings")
+}
+
+model NotificationTemplate {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  type        String   // email, sms, whatsapp, push
+  subject     String?
+  content     String
+  variables   String[] // Array of variable names that can be used in the template
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("notification_templates")
+}
+
+model NotificationLog {
+  id          String   @id @default(uuid())
+  ticketId    String?
+  recipientId String   // User ID or guest ID
+  type        String   // email, sms, whatsapp, push
+  subject     String?
+  content     String
+  status      String   // sent, failed, pending
+  sentAt      DateTime?
+  errorMessage String?
+  metadata    Json?    // Additional notification data
+  createdAt   DateTime @default(now())
+
+  @@map("notification_logs")
+}
+
+model IdempotencyKey {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  result    Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@map("idempotency_keys")
+}
+
+// Enums
+enum TicketCategory {
+  SERVICE
+  MAINTENANCE
+  BILLING
+  TECHNICAL
+  COMPLAINT
+  COMPLIMENT
+  OTHER
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_FOR_GUEST
+  WAITING_FOR_STAFF
+  RESOLVED
+  CLOSED
+  CANCELLED
+}
+
+enum SenderType {
+  GUEST
+  HOTEL_STAFF
+  SYSTEM
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  FILE
+  AUDIO
+  VIDEO
+  LOCATION
+  CONTACT
+}
+
+enum Channel {
+  PORTAL
+  WHATSAPP
+  EMAIL
+  SMS
+  PHONE
+  SYSTEM
+}

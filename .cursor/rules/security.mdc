@@ -1,0 +1,40 @@
+---
+description: Regras fundamentais de segurança para aplicativo de hospedagem: Checkin Express
+globs: ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.jsx"]
+alwaysApply: true
+---
+
+# Regras de Segurança - CheckIn Express
+
+## Princípios Fundamentais
+- NUNCA armazenar dados sensíveis em plain text
+- SEMPRE usar HTTPS/TLS para comunicação
+- SEMPRE validar entrada de dados
+- SEMPRE implementar rate limiting
+- SEMPRE usar autenticação robusta
+
+## Dados Sensíveis
+- Informações de pagamento: SEMPRE tokenizar
+- Dados da FNRH: SEMPRE criptografar
+- Tokens JWT: SEMPRE com expiração curta
+- Senhas: SEMPRE hash com salt
+- QR Codes: SEMPRE com validade limitada
+
+## Validação Obrigatória
+- CPF/CNPJ: validar algoritmo
+- Email: validar formato e domínio
+- Telefone: validar formato brasileiro
+- Cartão: NUNCA armazenar número completo
+
+## APIs Externas
+- Omnibees: SEMPRE validar resposta
+- Google Places: SEMPRE sanitizar dados
+- Pagamentos: SEMPRE verificar webhooks
+
+## Compliance
+- LGPD: implementar consentimento explícito
+- PCI DSS: seguir padrões de pagamento
+- OWASP Mobile Top 10: mitigar vulnerabilidades
+
+@security-patterns.ts
+@validation-schemas.ts

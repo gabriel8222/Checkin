@@ -1,0 +1,45 @@
+---
+description: Padrões arquiteturais para sistema de hospedagem
+globs: ["src/**/*.ts", "**/*.service.ts", "**/*.controller.ts"]
+alwaysApply: true
+---
+
+# Arquitetura - CheckIn Express
+
+## Estrutura Backend (NestJS)
+- Módulos por domínio: auth, bookings, payments, etc.
+- DTOs para validação de entrada
+- Entities para banco de dados
+- Services para lógica de negócio
+- Controllers apenas para roteamento
+
+## Padrões de Design
+- Repository Pattern para dados
+- Strategy Pattern para pagamentos
+- Observer Pattern para notificações
+- Factory Pattern para QR Codes
+- Singleton Pattern para configurações
+
+## Estrutura de Dados
+- Sempre usar Prisma para ORM
+- Migrations versionadas
+- Indexes para performance
+- Constraints para integridade
+- Soft delete para auditoria
+
+## APIs
+- RESTful com verbos HTTP corretos
+- Versionamento com /v1/, /v2/
+- Paginação para listas
+- Filtros com query parameters
+- Documentação com Swagger
+
+## Error Handling
+- Status codes HTTP apropriados
+- Mensagens de erro padronizadas
+- Logs estruturados
+- Retry logic para APIs externas
+- Circuit breaker para resiliência
+
+@architecture-patterns.ts
+@error-handlers.ts

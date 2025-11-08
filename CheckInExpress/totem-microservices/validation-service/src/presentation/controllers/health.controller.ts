@@ -1,0 +1,40 @@
+import { Controller, Get } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { HealthCheck, HealthCheckService, HttpHealthIndicator } from '@nestjs/terminus';
+
+@ApiTags('health')
+@Controller('health')
+export class HealthController {
+  constructor(
+    private health: HealthCheckService,
+    private http: HttpHealthIndicator,
+  ) {}
+
+  @Get()
+  @HealthCheck()
+  @ApiOperation({
+    summary: 'Health check',
+    description: 'Returns the health status of the validation service',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Service is healthy',
+    schema: {
+      type: 'object',
+      properties: {
+        status: { type: 'string', example: 'OK' },
+        service: { type: 'string', example: 'validation-service' },
+        port: { type: 'string', example: '3002' },
+        timestamp: { type: 'string', example: '2024-01-15T10:00:00Z' },
+      },
+    },
+  })
+  check() {
+    return {
+      status: 'OK',
+      service: 'validation-service',
+      port: '3002',
+      timestamp: new Date().toISOString(),
+    };
+  }
+}

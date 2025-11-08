@@ -1,0 +1,29 @@
+---
+description: Configuração inteligente do Auto Mode
+alwaysApply: true
+---
+
+# Auto Mode Inteligente
+
+## Seleção de Modelo por Tarefa
+
+### Arquitetura e Design (Opus preferido)
+- Quando prompt contém: "arquitetura", "design system", "estrutura", "refatoracao", "complexo", "Machine Learning"
+- Usar Claude 4 Opus se disponível no Auto
+
+### Desenvolvimento Geral (Sonnet preferido)  
+- Quando prompt contém: "implementar", "criar componente", "corrigir"
+- Usar Claude 4 Sonnet MAX (padrão)
+
+### Funcionalidades Nativas, e gateways de pagamento (Opus obrigatório)
+- Quando prompt contém: "Apple Pay", "Google Pay", "Swift", "Kotlin"
+- Forçar Claude 4 Opus
+
+### Testes e Debug (Sonnet eficiente)
+- Quando prompt contém: "teste", "debug", "corrigir erro"
+- Usar Claude 4 Sonnet 
+
+## Contexto Máximo
+- Sempre usar MAX Mode quando disponível
+- Incluir arquivos relevantes automaticamente
+- Manter histórico de conversação

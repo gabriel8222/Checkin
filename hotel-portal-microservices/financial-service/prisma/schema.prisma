@@ -1,0 +1,196 @@
+// Prisma schema for Financial Service
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TransactionType {
+  receita
+  despesa
+}
+
+enum TransactionCategory {
+  hospedagem
+  consumos
+  servicos
+  manutencao
+  marketing
+  outros
+}
+
+enum TransactionStatus {
+  pendente
+  confirmado
+  pago
+  cancelado
+}
+
+enum ReconciliationStatus {
+  pendente
+  reconciliado
+}
+
+enum NFeStatus {
+  nao_emitida
+  emitida
+  enviada
+  autorizada
+  cancelada
+  erro
+}
+
+model FinancialTransaction {
+  id                    String               @id @default(uuid())
+  hotelId               String
+  hospedagemId          String?
+  paymentTransactionId  String?
+  
+  tipo                  TransactionType
+  categoria             TransactionCategory
+  descricao             String
+  valor                 Float
+  moeda                 String              @default("BRL")
+  formaPagamento        String?
+  
+  status                TransactionStatus   @default(pendente)
+  dataTransacao         DateTime            @default(now())
+  dataPagamento         DateTime?
+  
+  // NF-e
+  nfeNumero             String?
+  nfeStatus             NFeStatus           @default(nao_emitida)
+  nfeChave              String?
+  nfeUrl                String?
+  nfeXml                String?             @db.Text
+  nfePdf                String?
+  
+  // Reconciliação
+  reconciliationStatus  ReconciliationStatus @default(pendente)
+  reconciliationDate    DateTime?
+  reconciliationNotes   String?             @db.Text
+  bankReconciliationId  String?
+  
+  // Auditoria
+  criadoEm              DateTime            @default(now())
+  atualizadoEm          DateTime            @updatedAt
+  criadoPor             String?
+  atualizadoPor         String?
+  
+  // Relações
+  bankReconciliation    BankReconciliation? @relation(fields: [bankReconciliationId], references: [id])
+  
+  @@index([hotelId])
+  @@index([tipo])
+  @@index([status])
+  @@index([dataTransacao])
+  @@index([reconciliationStatus])
+  @@map("financial_transactions")
+}
+
+model BankReconciliation {
+  id                    String               @id @default(uuid())
+  hotelId               String
+  bankStatementId       String?
+  
+  descricao             String
+  valor                 Float
+  dataTransacao         DateTime
+  dataProcessamento     DateTime            @default(now())
+  
+  status                ReconciliationStatus @default(pendente)
+  observacoes           String?             @db.Text
+  
+  // Auditoria
+  criadoEm              DateTime            @default(now())
+  atualizadoEm          DateTime            @updatedAt
+  
+  // Relações
+  transactions          FinancialTransaction[]
+  bankStatement         BankStatement?      @relation(fields: [bankStatementId], references: [id])
+  
+  @@index([hotelId])
+  @@index([status])
+  @@index([dataTransacao])
+  @@map("bank_reconciliations")
+}
+
+enum BankStatementFileType {
+  ofx
+  csv
+  txt
+}
+
+enum BankStatementStatus {
+  pendente
+  processado
+  erro
+}
+
+model BankStatement {
+  id                  String                @id @default(uuid())
+  hotelId             String
+  
+  nomeArquivo         String
+  tipoArquivo         BankStatementFileType
+  dataInicio          DateTime
+  dataFim             DateTime
+  totalTransacoes     Int                   @default(0)
+  valorTotal          Float                 @default(0)
+  
+  status              BankStatementStatus   @default(pendente)
+  observacoes         String?               @db.Text
+  
+  // Auditoria
+  criadoEm            DateTime              @default(now())
+  atualizadoEm        DateTime              @updatedAt
+  criadoPor           String?
+  
+  // Relações
+  reconciliations     BankReconciliation[]
+  
+  @@index([hotelId])
+  @@index([status])
+  @@index([dataInicio, dataFim])
+  @@map("bank_statements")
+}
+
+model NFeTemplate {
+  id          String   @id @default(uuid())
+  hotelId     String
+  
+  nome        String
+  tipo        String
+  template    Json
+  isActive    Boolean  @default(true)
+  
+  // Auditoria
+  criadoEm    DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+  criadoPor   String?
+  
+  @@index([hotelId])
+  @@index([tipo])
+  @@index([isActive])
+  @@map("nfe_templates")
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,118 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database for Sessions
+  postgres-sessions:
+    image: postgres:15-alpine
+    container_name: session-postgres
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_DB: sessions_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    volumes:
+      - postgres_sessions_data:/var/lib/postgresql/data
+    networks:
+      - session-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # Redis Cache for Sessions
+  redis-sessions:
+    image: redis:7.2-alpine
+    container_name: session-redis
+    ports:
+      - "6381:6379"
+    command: redis-server --appendonly yes --requirepass redis123
+    volumes:
+      - redis_sessions_data:/data
+    networks:
+      - session-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+
+  # RabbitMQ for Events
+  rabbitmq-sessions:
+    image: rabbitmq:3.12-management-alpine
+    container_name: session-rabbitmq
+    ports:
+      - "5674:5672"
+      - "15674:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin123
+      RABBITMQ_DEFAULT_VHOST: /
+    volumes:
+      - rabbitmq_sessions_data:/var/lib/rabbitmq
+    networks:
+      - session-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # Session Service
+  session-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: session-service
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      DATABASE_URL: postgresql://postgres:postgres123@postgres-sessions:5432/sessions_db
+      REDIS_HOST: redis-sessions
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: redis123
+      RABBITMQ_URL: amqp://admin:admin123@rabbitmq-sessions:5672
+      SESSION_TIMEOUT_MINUTES: 30
+      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      JWT_EXPIRES_IN: 24h
+      CORS_ORIGINS: "*"
+      LOG_LEVEL: debug
+    depends_on:
+      postgres-sessions:
+        condition: service_healthy
+      redis-sessions:
+        condition: service_healthy
+      rabbitmq-sessions:
+        condition: service_healthy
+    networks:
+      - session-network
+    restart: unless-stopped
+    volumes:
+      - ./logs:/app/logs
+    command: >
+      sh -c "
+        npx prisma migrate deploy &&
+        npx prisma generate &&
+        npm run start:prod
+      "
+
+volumes:
+  postgres_sessions_data:
+    driver: local
+  redis_sessions_data:
+    driver: local
+  rabbitmq_sessions_data:
+    driver: local
+
+networks:
+  session-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.22.0.0/16

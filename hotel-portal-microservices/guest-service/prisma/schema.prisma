@@ -1,0 +1,410 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Guest {
+  id              String   @id @default(uuid())
+  firstName       String
+  lastName        String
+  email           String?  @unique
+  phone           String?
+  dateOfBirth     DateTime?
+  gender          Gender?
+  nationality     String?
+  language        String   @default("pt-BR")
+  timezone        String   @default("America/Sao_Paulo")
+  isActive        Boolean  @default(true)
+  isVerified      Boolean  @default(false)
+  verifiedAt      DateTime?
+  lastLoginAt     DateTime?
+  profileImage    String?
+  metadata        Json?    // Additional guest data
+  idempotencyKey  String?  @unique
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relacionamentos
+  profile         GuestProfile?
+  documents       GuestDocument[]
+  preferences     GuestPreference[]
+  addresses       GuestAddress[]
+  emergencyContacts EmergencyContact[]
+  loyaltyProgram  GuestLoyaltyProgram?
+  checkIns        GuestCheckIn[]
+  checkOuts       GuestCheckOut[]
+  reviews         GuestReview[]
+  feedback        GuestFeedback[]
+
+  @@map("guests")
+}
+
+model GuestProfile {
+  id          String   @id @default(uuid())
+  guestId     String   @unique
+  bio         String?
+  interests   String[] // Array of interests
+  dietaryRestrictions String[] // Array of dietary restrictions
+  accessibilityNeeds String[] // Array of accessibility needs
+  specialRequests String? // Special requests or notes
+  socialMedia Json?    // Social media links
+  preferences Json?    // General preferences
+  metadata    Json?    // Additional profile data
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  guest       Guest    @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@map("guest_profiles")
+}
+
+model GuestDocument {
+  id          String   @id @default(uuid())
+  guestId     String
+  type        DocumentType
+  number      String
+  issuingCountry String
+  issuingDate DateTime?
+  expiryDate  DateTime?
+  isVerified  Boolean  @default(false)
+  verifiedAt  DateTime?
+  filePath    String?  // Path to document image/file
+  metadata    Json?    // Additional document data
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  guest       Guest    @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@unique([guestId, type, number])
+  @@map("guest_documents")
+}
+
+model GuestPreference {
+  id          String   @id @default(uuid())
+  guestId     String
+  category    PreferenceCategory
+  key         String
+  value       String
+  isActive    Boolean  @default(true)
+  metadata    Json?    // Additional preference data
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  guest       Guest    @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@unique([guestId, category, key])
+  @@map("guest_preferences")
+}
+
+model GuestAddress {
+  id          String   @id @default(uuid())
+  guestId     String
+  type        AddressType
+  street      String
+  city        String
+  state       String
+  country     String
+  postalCode  String
+  isDefault   Boolean  @default(false)
+  isVerified  Boolean  @default(false)
+  metadata    Json?    // Additional address data
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  guest       Guest    @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@map("guest_addresses")
+}
+
+model EmergencyContact {
+  id          String   @id @default(uuid())
+  guestId     String
+  name        String
+  relationship String
+  phone       String
+  email       String?
+  isPrimary   Boolean  @default(false)
+  isVerified  Boolean  @default(false)
+  metadata    Json?    // Additional contact data
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  guest       Guest    @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@map("emergency_contacts")
+}
+
+model GuestLoyaltyProgram {
+  id          String   @id @default(uuid())
+  guestId     String   @unique
+  programName String
+  memberId    String
+  tier        LoyaltyTier @default(BRONZE)
+  points      Int      @default(0)
+  totalSpent  Float    @default(0)
+  totalStays  Int      @default(0)
+  lastActivity DateTime?
+  isActive    Boolean  @default(true)
+  metadata    Json?    // Additional loyalty data
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  guest       Guest    @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@map("guest_loyalty_programs")
+}
+
+model GuestCheckIn {
+  id          String   @id @default(uuid())
+  guestId     String
+  hotelId     String
+  bookingId   String
+  roomId      String
+  checkInTime DateTime
+  checkOutTime DateTime?
+  status      CheckInStatus @default(ACTIVE)
+  notes       String?
+  metadata    Json?    // Additional check-in data
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  guest       Guest    @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@map("guest_check_ins")
+}
+
+model GuestCheckOut {
+  id          String   @id @default(uuid())
+  guestId     String
+  hotelId     String
+  bookingId   String
+  roomId      String
+  checkOutTime DateTime
+  status      CheckOutStatus @default(COMPLETED)
+  notes       String?
+  metadata    Json?    // Additional check-out data
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  guest       Guest    @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@map("guest_check_outs")
+}
+
+model GuestReview {
+  id          String   @id @default(uuid())
+  guestId     String
+  hotelId     String
+  bookingId   String
+  rating      Int      // 1-5 stars
+  title       String?
+  comment     String?
+  isPublic    Boolean  @default(true)
+  isVerified  Boolean  @default(false)
+  helpfulVotes Int     @default(0)
+  metadata    Json?    // Additional review data
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  guest       Guest    @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@map("guest_reviews")
+}
+
+model GuestFeedback {
+  id          String   @id @default(uuid())
+  guestId     String
+  hotelId     String?
+  bookingId   String?
+  category    FeedbackCategory
+  subject     String
+  message     String
+  priority    FeedbackPriority @default(MEDIUM)
+  status      FeedbackStatus @default(OPEN)
+  assignedTo  String?  // Staff member assigned to handle feedback
+  resolvedAt  DateTime?
+  response    String?  // Staff response
+  metadata    Json?    // Additional feedback data
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  guest       Guest    @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@map("guest_feedback")
+}
+
+model GuestActivity {
+  id          String   @id @default(uuid())
+  guestId     String
+  activity    String   // Activity description
+  type        ActivityType
+  metadata    Json?    // Additional activity data
+  performedAt DateTime @default(now())
+
+  @@map("guest_activities")
+}
+
+model GuestSession {
+  id          String   @id @default(uuid())
+  guestId     String
+  sessionToken String  @unique
+  deviceInfo  Json?    // Device information
+  ipAddress   String?
+  userAgent   String?
+  isActive    Boolean  @default(true)
+  expiresAt   DateTime
+  lastActivity DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  @@map("guest_sessions")
+}
+
+model GuestVerification {
+  id          String   @id @default(uuid())
+  guestId     String
+  type        VerificationType
+  token       String   @unique
+  code        String?  // For SMS/email verification
+  isVerified  Boolean  @default(false)
+  verifiedAt  DateTime?
+  expiresAt   DateTime
+  attempts    Int      @default(0)
+  maxAttempts Int      @default(3)
+  metadata    Json?    // Additional verification data
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("guest_verifications")
+}
+
+model IdempotencyKey {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  result    Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@map("idempotency_keys")
+}
+
+// Enums
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+enum DocumentType {
+  PASSPORT
+  NATIONAL_ID
+  DRIVER_LICENSE
+  CPF
+  CNPJ
+  OTHER
+}
+
+enum PreferenceCategory {
+  ROOM
+  DINING
+  ACTIVITIES
+  COMMUNICATION
+  PRIVACY
+  ACCESSIBILITY
+  GENERAL
+}
+
+enum AddressType {
+  HOME
+  WORK
+  BILLING
+  SHIPPING
+  OTHER
+}
+
+enum LoyaltyTier {
+  BRONZE
+  SILVER
+  GOLD
+  PLATINUM
+  DIAMOND
+}
+
+enum CheckInStatus {
+  PENDING
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum CheckOutStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+enum FeedbackCategory {
+  SERVICE
+  FACILITIES
+  FOOD
+  CLEANLINESS
+  STAFF
+  BOOKING
+  PAYMENT
+  OTHER
+}
+
+enum FeedbackPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum FeedbackStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+  CANCELLED
+}
+
+enum ActivityType {
+  LOGIN
+  LOGOUT
+  PROFILE_UPDATE
+  PREFERENCE_UPDATE
+  DOCUMENT_UPLOAD
+  REVIEW_SUBMITTED
+  FEEDBACK_SUBMITTED
+  BOOKING_CREATED
+  BOOKING_CANCELLED
+  CHECK_IN
+  CHECK_OUT
+  OTHER
+}
+
+enum VerificationType {
+  EMAIL
+  PHONE
+  DOCUMENT
+  IDENTITY
+  OTHER
+}

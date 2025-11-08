@@ -1,0 +1,12 @@
+﻿{
+  "name": "notification-service-totem",
+  "version": "1.0.0",
+  "description": "Notification Service for Totem",
+  "main": "dist/main.js",
+  "scripts": {
+    "start:prod": "node dist/main.js"
+  },
+  "dependencies": {
+    "socket.io": "^4.7.2"
+  }
+}

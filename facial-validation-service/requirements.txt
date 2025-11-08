@@ -1,0 +1,41 @@
+# FastAPI e servidor
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+python-multipart==0.0.6
+
+# Processamento de imagem e reconhecimento facial
+insightface==0.7.3
+onnxruntime==1.23.2
+opencv-python>=4.9.0
+numpy>=1.26.0
+Pillow>=10.0.0
+
+# Build tools (necessário para compilar algumas libs)
+setuptools>=65.0.0
+wheel>=0.40.0
+
+# Utilitários
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+python-dotenv>=1.0.0
+
+# Logging e monitoramento
+python-json-logger==2.0.7
+
+# Segurança
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+
+# Validação e cache
+redis==5.0.1
+aiofiles==23.2.1
+
+# Testes
+pytest==7.4.3
+pytest-asyncio==0.21.1
+httpx==0.26.0
+pytest-cov==4.1.0
+
+# Mediapipe para Liveness Detection (futuro)
+# mediapipe==0.10.9
+

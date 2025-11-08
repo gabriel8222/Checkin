@@ -1,0 +1,91 @@
+---
+description: Implementação de módulos nativos iOS/Android
+globs: ["**/*.swift", "**/*.kt", "**/*native*.ts"]
+alwaysApply: true
+---
+
+# Módulos Nativos - CheckIn Express
+
+## iOS (Swift) - Implementações Obrigatórias
+
+### Apple Pay
+```swift
+import PassKit
+
+class ApplePayService {
+    func setupApplePayButton() -> PKPaymentButton
+    func processPayment(amount: Decimal) -> Promise<PaymentResult>
+    func validateMerchantCapability() -> Bool
+}
+
+Biometric Authentication
+
+import LocalAuthentication
+
+class BiometricAuth {
+    func authenticateWithBiometrics() -> Promise<Bool>
+    func isBiometricAvailable() -> Bool
+}
+
+Secure Storage
+
+import Security
+
+class SecureStorage {
+    func store(key: String, value: Data) -> Bool
+    func retrieve(key: String) -> Data?
+    func delete(key: String) -> Bool
+}
+
+Android (Kotlin) - Implementações Obrigatórias
+
+Google Pay
+
+import com.google.android.gms.wallet.*
+
+class GooglePayService {
+    fun setupGooglePayButton(): View
+    fun processPayment(amount: BigDecimal): Task<PaymentData>
+    fun isGooglePayAvailable(): Boolean
+}
+
+Biometric Authentication
+
+import androidx.biometric.BiometricPrompt
+
+class BiometricAuth {
+    fun authenticateWithBiometrics(): CompletableFuture<Boolean>
+    fun isBiometricAvailable(): Boolean
+}
+
+Android Keystore
+
+import android.security.keystore.KeyGenParameterSpec
+
+class SecureStorage {
+    fun storeEncrypted(key: String, value: String): Boolean
+    fun retrieveDecrypted(key: String): String?
+    fun deleteKey(key: String): Boolean
+}
+
+Bridge React Native
+
+•
+Promises para operações assíncronas
+
+•
+Events para callbacks
+
+•
+Error handling padronizado
+
+•
+Type safety com TypeScript
+
+•
+Documentação completa
+
+@native-bridge-types.ts
+@ios-implementations.swift
+@android-implementations.kt
+

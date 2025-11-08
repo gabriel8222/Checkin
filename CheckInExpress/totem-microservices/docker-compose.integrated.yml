@@ -1,0 +1,540 @@
+version: '3.8'
+
+services:
+  # ===========================================
+  # BACKEND PRINCIPAL (CheckInExpress)
+  # ===========================================
+  
+  # PostgreSQL - Backend Principal
+  postgres-main:
+    image: postgres:15-alpine
+    container_name: postgres-main
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: checkin_express
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+      POSTGRES_MULTIPLE_DATABASES: reservation_db,identity_db,checkin_db,embratur_db,auth_db
+    volumes:
+      - postgres_main_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init-multiple-databases.sh:/docker-entrypoint-initdb.d/init-multiple-databases.sh:ro
+    networks:
+      - integrated-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # Redis - Backend Principal
+  redis-main:
+    image: redis:7.2-alpine
+    container_name: redis-main
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes --requirepass redis123
+    volumes:
+      - redis_main_data:/data
+    networks:
+      - integrated-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+
+  # RabbitMQ - Backend Principal
+  rabbitmq-main:
+    image: rabbitmq:3.12-management-alpine
+    container_name: rabbitmq-main
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin123
+      RABBITMQ_DEFAULT_VHOST: /
+    volumes:
+      - rabbitmq_main_data:/var/lib/rabbitmq
+    networks:
+      - integrated-network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # Event Bus Service - Backend Principal
+  event-bus-service:
+    build:
+      context: ../backend
+      dockerfile: ./services/event-bus-service/Dockerfile
+    container_name: event-bus-service
+    ports:
+      - "3001:3001"
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      RABBITMQ_URL: amqp://admin:admin123@rabbitmq-main:5672/
+      REDIS_URL: redis://:redis123@redis-main:6379
+      LOG_LEVEL: debug
+    depends_on:
+      rabbitmq-main:
+        condition: service_healthy
+      redis-main:
+        condition: service_healthy
+    networks:
+      - integrated-network
+    restart: unless-stopped
+
+  # Reservation Service - Backend Principal
+  reservation-service:
+    build:
+      context: ../backend
+      dockerfile: ./services/reservation-service/Dockerfile
+    container_name: reservation-service
+    ports:
+      - "3002:3002"
+    environment:
+      NODE_ENV: development
+      PORT: 3002
+      DATABASE_URL: postgresql://postgres:postgres123@postgres-main:5432/reservation_db
+      EVENT_BUS_URL: http://event-bus-service:3001
+      REDIS_URL: redis://:redis123@redis-main:6379
+    depends_on:
+      postgres-main:
+        condition: service_healthy
+      event-bus-service:
+        condition: service_healthy
+    networks:
+      - integrated-network
+    restart: unless-stopped
+
+  # Identity Service - Backend Principal
+  identity-service:
+    build:
+      context: ../backend
+      dockerfile: ./services/identity-service/Dockerfile
+    container_name: identity-service
+    ports:
+      - "3003:3003"
+    environment:
+      NODE_ENV: development
+      PORT: 3003
+      DATABASE_URL: postgresql://postgres:postgres123@postgres-main:5432/identity_db
+      EVENT_BUS_URL: http://event-bus-service:3001
+      AZURE_COGNITIVE_SERVICES_KEY: ${AZURE_COGNITIVE_SERVICES_KEY}
+      AZURE_COGNITIVE_SERVICES_ENDPOINT: ${AZURE_COGNITIVE_SERVICES_ENDPOINT}
+    volumes:
+      - ../backend/uploads:/app/uploads
+    depends_on:
+      postgres-main:
+        condition: service_healthy
+      event-bus-service:
+        condition: service_healthy
+    networks:
+      - integrated-network
+    restart: unless-stopped
+
+  # Check-in Service - Backend Principal
+  checkin-service:
+    build:
+      context: ../backend
+      dockerfile: ./services/checkin-service/Dockerfile
+    container_name: checkin-service
+    ports:
+      - "3004:3004"
+    environment:
+      NODE_ENV: development
+      PORT: 3004
+      DATABASE_URL: postgresql://postgres:postgres123@postgres-main:5432/checkin_db
+      EVENT_BUS_URL: http://event-bus-service:3001
+      REDIS_URL: redis://:redis123@redis-main:6379
+      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+    depends_on:
+      postgres-main:
+        condition: service_healthy
+      event-bus-service:
+        condition: service_healthy
+    networks:
+      - integrated-network
+    restart: unless-stopped
+
+  # Notification Service - Backend Principal
+  notification-service:
+    build:
+      context: ../backend
+      dockerfile: ./services/notification-service/Dockerfile
+    container_name: notification-service
+    ports:
+      - "3005:3005"
+    environment:
+      NODE_ENV: development
+      PORT: 3005
+      EVENT_BUS_URL: http://event-bus-service:3001
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS}
+      SMS_API_KEY: ${SMS_API_KEY}
+    depends_on:
+      event-bus-service:
+        condition: service_healthy
+    networks:
+      - integrated-network
+    restart: unless-stopped
+
+  # Auth Service - Backend Principal
+  auth-service:
+    build:
+      context: ../backend
+      dockerfile: ./services/auth-service/Dockerfile
+    container_name: auth-service
+    ports:
+      - "3006:3006"
+    environment:
+      NODE_ENV: development
+      PORT: 3006
+      DATABASE_URL: postgresql://postgres:postgres123@postgres-main:5432/auth_db
+      EVENT_BUS_URL: http://event-bus-service:3001
+      REDIS_URL: redis://:redis123@redis-main:6379
+      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      JWT_EXPIRES_IN: 24h
+      JWT_REFRESH_EXPIRES_IN: 7d
+      BCRYPT_ROUNDS: 12
+    depends_on:
+      postgres-main:
+        condition: service_healthy
+      event-bus-service:
+        condition: service_healthy
+    networks:
+      - integrated-network
+    restart: unless-stopped
+
+  # API Gateway - Backend Principal
+  api-gateway-main:
+    build:
+      context: ../backend
+      dockerfile: ./services/api-gateway/Dockerfile
+    container_name: api-gateway-main
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      RESERVATION_SERVICE_URL: http://reservation-service:3002
+      IDENTITY_SERVICE_URL: http://identity-service:3003
+      CHECKIN_SERVICE_URL: http://checkin-service:3004
+      NOTIFICATION_SERVICE_URL: http://notification-service:3005
+      AUTH_SERVICE_URL: http://auth-service:3006
+      EVENT_BUS_SERVICE_URL: http://event-bus-service:3001
+      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      RATE_LIMIT_WINDOW_MS: 900000
+      RATE_LIMIT_MAX_REQUESTS: 100
+    depends_on:
+      event-bus-service:
+        condition: service_healthy
+      reservation-service:
+        condition: service_healthy
+      identity-service:
+        condition: service_healthy
+      checkin-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+    networks:
+      - integrated-network
+    restart: unless-stopped
+
+  # ===========================================
+  # TOTEM MICROSSERVIÇOS
+  # ===========================================
+
+  # PostgreSQL - Session Service
+  postgres-sessions:
+    image: postgres:15-alpine
+    container_name: postgres-sessions
+    ports:
+      - "5434:5432"
+    environment:
+      POSTGRES_DB: sessions_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    volumes:
+      - postgres_sessions_data:/var/lib/postgresql/data
+    networks:
+      - integrated-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # PostgreSQL - Validation Service
+  postgres-validations:
+    image: postgres:15-alpine
+    container_name: postgres-validations
+    ports:
+      - "5435:5432"
+    environment:
+      POSTGRES_DB: validations_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    volumes:
+      - postgres_validations_data:/var/lib/postgresql/data
+    networks:
+      - integrated-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # PostgreSQL - Facial Service
+  postgres-facial:
+    image: postgres:15-alpine
+    container_name: postgres-facial
+    ports:
+      - "5436:5432"
+    environment:
+      POSTGRES_DB: facial_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres123
+    volumes:
+      - postgres_facial_data:/var/lib/postgresql/data
+    networks:
+      - integrated-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # Redis - Totem Microservices
+  redis-totem:
+    image: redis:7.2-alpine
+    container_name: redis-totem
+    ports:
+      - "6380:6379"
+    command: redis-server --appendonly yes --requirepass redis123
+    volumes:
+      - redis_totem_data:/data
+    networks:
+      - integrated-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+
+  # Session Service - Totem
+  session-service:
+    build:
+      context: ./session-service
+      dockerfile: Dockerfile
+    container_name: session-service
+    ports:
+      - "3007:3001"
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      DATABASE_URL: postgresql://postgres:postgres123@postgres-sessions:5432/sessions_db
+      REDIS_HOST: redis-totem
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: redis123
+      RABBITMQ_URL: amqp://admin:admin123@rabbitmq-main:5672
+      SESSION_TIMEOUT_MINUTES: 30
+      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      JWT_EXPIRES_IN: 24h
+      CORS_ORIGINS: "*"
+      LOG_LEVEL: debug
+    depends_on:
+      postgres-sessions:
+        condition: service_healthy
+      redis-totem:
+        condition: service_healthy
+      rabbitmq-main:
+        condition: service_healthy
+    networks:
+      - integrated-network
+    restart: unless-stopped
+
+  # Validation Service - Totem
+  validation-service:
+    build:
+      context: ./validation-service
+      dockerfile: Dockerfile
+    container_name: validation-service
+    ports:
+      - "3008:3002"
+    environment:
+      NODE_ENV: development
+      PORT: 3002
+      DATABASE_URL: postgresql://postgres:postgres123@postgres-validations:5432/validations_db
+      REDIS_HOST: redis-totem
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: redis123
+      RABBITMQ_URL: amqp://admin:admin123@rabbitmq-main:5672
+      API_GATEWAY_URL: http://api-gateway-main:3000
+      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      JWT_EXPIRES_IN: 24h
+      CORS_ORIGINS: "*"
+      LOG_LEVEL: debug
+    depends_on:
+      postgres-validations:
+        condition: service_healthy
+      redis-totem:
+        condition: service_healthy
+      rabbitmq-main:
+        condition: service_healthy
+      api-gateway-main:
+        condition: service_healthy
+    networks:
+      - integrated-network
+    restart: unless-stopped
+
+  # Facial Recognition Service - Totem
+  facial-service:
+    build:
+      context: ./facial-service
+      dockerfile: Dockerfile
+    container_name: facial-service
+    ports:
+      - "3009:3003"
+    environment:
+      NODE_ENV: development
+      PORT: 3003
+      DATABASE_URL: postgresql://postgres:postgres123@postgres-facial:5432/facial_db
+      REDIS_HOST: redis-totem
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: redis123
+      RABBITMQ_URL: amqp://admin:admin123@rabbitmq-main:5672
+      AZURE_FACE_API_KEY: ${AZURE_FACE_API_KEY}
+      AZURE_FACE_API_ENDPOINT: ${AZURE_FACE_API_ENDPOINT}
+      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      JWT_EXPIRES_IN: 24h
+      CORS_ORIGINS: "*"
+      LOG_LEVEL: debug
+    depends_on:
+      postgres-facial:
+        condition: service_healthy
+      redis-totem:
+        condition: service_healthy
+      rabbitmq-main:
+        condition: service_healthy
+    networks:
+      - integrated-network
+    restart: unless-stopped
+
+  # Notification Service - Totem
+  notification-service-totem:
+    build:
+      context: ./websocket-service
+      dockerfile: Dockerfile
+    container_name: notification-service-totem
+    ports:
+      - "3010:3004"
+    environment:
+      NODE_ENV: development
+      PORT: 3004
+      REDIS_HOST: redis-totem
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: redis123
+      RABBITMQ_URL: amqp://admin:admin123@rabbitmq-main:5672
+      WEBSOCKET_PORT: 3011
+      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      JWT_EXPIRES_IN: 24h
+      CORS_ORIGINS: "*"
+      LOG_LEVEL: debug
+    depends_on:
+      redis-totem:
+        condition: service_healthy
+      rabbitmq-main:
+        condition: service_healthy
+    networks:
+      - integrated-network
+    restart: unless-stopped
+
+  # WebSocket Service - Totem
+  websocket-service:
+    build:
+      context: ./websocket-service
+      dockerfile: Dockerfile
+    container_name: websocket-service
+    ports:
+      - "3011:3011"
+    environment:
+      NODE_ENV: development
+      PORT: 3011
+      REDIS_HOST: redis-totem
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: redis123
+      RABBITMQ_URL: amqp://admin:admin123@rabbitmq-main:5672
+      WEBSOCKET_PORT: 3011
+      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      JWT_EXPIRES_IN: 24h
+      CORS_ORIGINS: "*"
+      LOG_LEVEL: debug
+    depends_on:
+      redis-totem:
+        condition: service_healthy
+      rabbitmq-main:
+        condition: service_healthy
+    networks:
+      - integrated-network
+    restart: unless-stopped
+
+  # Kong API Gateway - Totem
+  api-gateway-totem:
+    image: kong:latest
+    container_name: api-gateway-totem
+    ports:
+      - "8000:8000"
+      - "8001:8001"
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/declarative/kong.yml
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_LISTEN: 0.0.0.0:8001
+      KONG_ADMIN_GUI_URL: http://localhost:8002
+    volumes:
+      - ./api-gateway/kong.yml:/kong/declarative/kong.yml
+    networks:
+      - integrated-network
+    restart: unless-stopped
+
+volumes:
+  postgres_main_data:
+    driver: local
+  postgres_sessions_data:
+    driver: local
+  postgres_validations_data:
+    driver: local
+  postgres_facial_data:
+    driver: local
+  redis_main_data:
+    driver: local
+  redis_totem_data:
+    driver: local
+  rabbitmq_main_data:
+    driver: local
+
+networks:
+  integrated-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

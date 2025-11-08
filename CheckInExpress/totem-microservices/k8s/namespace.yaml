@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: totem-microservices
+  labels:
+    name: totem-microservices
+    app: checkin-express

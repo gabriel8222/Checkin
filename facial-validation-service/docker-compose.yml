@@ -1,0 +1,46 @@
+services:
+  facial-validation:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: facial-validation-service
+    ports:
+      - "8000:8000"
+    environment:
+      - SERVICE_NAME=Facial Validation Service
+      - ENVIRONMENT=development
+      - DEBUG=true
+      - LOG_LEVEL=INFO
+      - SIMILARITY_THRESHOLD=0.40
+      - ENABLE_GPU=false
+    volumes:
+      - ./models:/app/models
+      - ./logs:/app/logs
+      - ./temp:/app/temp
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Redis (opcional - para cache)
+  # Desabilitado pois já existe Redis no sistema integrado
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: facial-validation-redis
+  #   ports:
+  #     - "6379:6379"
+  #   command: redis-server --appendonly yes
+  #   volumes:
+  #     - redis_data:/data
+  #   restart: unless-stopped
+
+volumes:
+  redis_data:
+
+networks:
+  default:
+    name: facial-validation-network
+

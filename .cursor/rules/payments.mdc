@@ -1,0 +1,52 @@
+---
+description: Implementação segura de pagamentos
+globs: ["**/*payment*.ts", "**/*billing*.ts", "**/*checkout*.ts"]
+alwaysApply: true
+---
+
+# Pagamentos - CheckIn Express
+
+## Funcionalidades Nativas OBRIGATÓRIAS
+
+### iOS (Swift)
+- Apple Pay com PassKit framework
+- Touch ID/Face ID com LocalAuthentication
+- Keychain para armazenamento seguro
+- Wallet integration
+
+### Android (Kotlin)
+- Google Pay com Google Pay API
+- Biometric authentication
+- Android Keystore
+- Google Wallet integration
+
+## Gateways de Pagamento
+- Stripe para cartões internacionais
+- PagSeguro para mercado brasileiro
+- PIX para pagamentos instantâneos
+- Tokenização obrigatória
+
+## Segurança
+- PCI DSS compliance
+- Tokenização de cartões
+- 3D Secure quando disponível
+- Fraud detection
+- Webhook validation
+
+## Fluxos de Pagamento
+- Autorização prévia
+- Captura no check-out
+- Estorno automático
+- Split de pagamentos
+- Pagamento parcelado
+
+## Validações
+- CVV sempre obrigatório
+- Validação de BIN
+- Verificação de fundos
+- Limite de tentativas
+- Blacklist de cartões
+
+@payment-native-ios.swift
+@payment-native-android.kt
+@payment-schemas.ts

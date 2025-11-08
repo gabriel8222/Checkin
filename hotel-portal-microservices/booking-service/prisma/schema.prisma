@@ -1,0 +1,247 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Hotel {
+  id        String   @id @default(uuid())
+  name      String
+  cnpj      String   @unique
+  address   String
+  city      String
+  state     String
+  zipCode   String
+  phone     String
+  email     String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relacionamentos
+  rooms      Room[]
+  bookings   Booking[]
+  consumptions Consumption[]
+
+  @@map("hotels")
+}
+
+model RoomType {
+  id          String   @id @default(uuid())
+  name        String   // Standard, Deluxe, Suite, etc.
+  description String?
+  baseCapacity Int
+  basePrice   Float
+  amenities   String[] // array of amenities
+  services    String[] // array of services
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  rooms Room[]
+
+  @@map("room_types")
+}
+
+model Room {
+  id          String   @id @default(uuid())
+  hotelId     String
+  roomTypeId  String?
+  number      String
+  type        String   // single, double, suite, etc.
+  capacity    Int
+  price       Float
+  description String?
+  amenities   String[] // array of amenities
+  keyCode     String?  // código da chave do quarto para NFC e impressão
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  hotel    Hotel     @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  roomType RoomType? @relation(fields: [roomTypeId], references: [id], onDelete: SetNull)
+  bookings Booking[]
+
+  @@unique([hotelId, number])
+  @@map("rooms")
+}
+
+model Guest {
+  id          String   @id @default(uuid())
+  name        String
+  email       String?
+  phone       String?
+  document    String?  @unique
+  birthDate   DateTime?
+  nationality String?
+  address     String?
+  city        String?
+  state       String?
+  zipCode     String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  bookings      Booking[]
+  consumptions  Consumption[]
+  fnrhs         FNRH[]
+  notifications Notification[]
+
+  @@map("guests")
+}
+
+model Booking {
+  id              String    @id @default(uuid())
+  hotelId         String
+  roomId          String
+  guestId         String
+  checkIn         DateTime
+  checkOut        DateTime
+  adults          Int       @default(1)
+  children        Int       @default(0)
+  status          String    // pending, confirmed, checked-in, checked-out, cancelled
+  totalAmount     Float
+  currency        String    @default("BRL")
+  notes           String?
+  idempotencyKey  String?   @unique
+  
+  // Campos de autorização
+  approvalStatus  String    @default("pending") // pending, approved, rejected
+  approvedBy      String?   // ID do usuário que aprovou
+  approvedAt      DateTime?
+  rejectedBy      String?   // ID do usuário que rejeitou
+  rejectedAt      DateTime?
+  rejectionReason String?   // Motivo da rejeição
+  
+  // Campos de reconhecimento facial
+  facialRecognitionId String? // ID do reconhecimento facial
+  facialRecognitionAt DateTime? // Data do reconhecimento
+  facialRecognitionData Json? // Dados do reconhecimento facial
+  
+  // Campos de check-in/out
+  checkedInAt     DateTime?
+  checkedOutAt    DateTime?
+  checkedInBy      String?   // ID do usuário que fez check-in
+  checkedOutBy    String?   // ID do usuário que fez check-out
+  
+  // Campos de chave do quarto
+  keyCode         String?   // código da chave atribuída ao hóspede
+  keyAssignedAt   DateTime? // data de atribuição da chave
+  keyAssignedBy   String?   // ID do usuário que atribuiu a chave
+  keyReturnedAt   DateTime? // data de devolução da chave
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // Relacionamentos
+  hotel         Hotel         @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  room          Room          @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  guest         Guest         @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  consumptions  Consumption[]
+  payments      Payment[]
+  fnrhs         FNRH[]
+  notifications Notification[]
+
+  @@map("bookings")
+}
+
+model Consumption {
+  id          String   @id @default(uuid())
+  bookingId   String
+  hotelId     String
+  guestId     String
+  description String
+  quantity    Int      @default(1)
+  unitPrice   Float
+  totalPrice  Float
+  category    String   // food, beverage, service, etc.
+  consumedAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  hotel   Hotel   @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  guest   Guest   @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@map("consumptions")
+}
+
+model Payment {
+  id                String   @id @default(uuid())
+  bookingId         String
+  amount            Float
+  currency          String   @default("BRL")
+  status            String   // pending, succeeded, failed, refunded
+  paymentMethod     String   // credit_card, debit_card, pix, cash
+  gatewayReference  String?
+  gatewayResponse   Json?
+  processedAt       DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  // Relacionamentos
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
+
+model FNRH {
+  id          String   @id @default(uuid())
+  bookingId   String
+  guestId     String
+  documentType String  // cpf, passport, rg
+  documentNumber String
+  documentImage String?
+  status      String   // pending, approved, rejected
+  validatedAt DateTime?
+  validatedBy String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  guest   Guest   @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@map("fnrhs")
+}
+
+model IdempotencyKey {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  result    Json
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@map("idempotency_keys")
+}
+
+model Notification {
+  id          String   @id @default(uuid())
+  bookingId   String
+  guestId     String
+  type        String   // booking_approved, booking_rejected, checkin_ready, checkout_ready
+  title       String
+  message     String
+  data        Json?    // Dados adicionais da notificação
+  sent        Boolean  @default(false)
+  sentAt      DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relacionamentos
+  booking     Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  guest       Guest    @relation(fields: [guestId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
